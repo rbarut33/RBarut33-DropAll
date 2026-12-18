@@ -3,11 +3,10 @@ declare(strict_types=1);
 
 /*
  * RBarut33-DropAll - Drupal CMS 2.3.1 browser installer
- * Upload this file to your hosting web root, then open it with ?key=...
- * Delete this file immediately after installation.
+ * Upload this file to your hosting web root and open it in a browser.
+ * It requires one explicit button click and deletes itself after successful installation.
  */
 
-const INSTALL_KEY = 'BURAYA_KENDI_GIZLI_ANAHTARINI_YAZ';
 const CMS_VERSION = '2.3.1';
 const TARGET_DIR = __DIR__ . '/drupal-cms';
 
@@ -23,12 +22,6 @@ function page(string $title, string $message, bool $ok = false): never {
         . htmlspecialchars($message, ENT_QUOTES, 'UTF-8')
         . '</pre></body></html>';
     exit;
-}
-
-$key = (string)($_GET['key'] ?? '');
-if (!hash_equals(INSTALL_KEY, $key)) {
-    http_response_code(403);
-    page('Erişim reddedildi', 'Kurulum anahtarı hatalı veya eksik. Sunucu yöneticisinin verdiği tam bağlantıyı kullanın.');
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
