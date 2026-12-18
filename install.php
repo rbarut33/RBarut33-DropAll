@@ -7,7 +7,7 @@ declare(strict_types=1);
  * Delete this file immediately after installation.
  */
 
-const INSTALL_KEY = 'RBarut33-Drupal-Install-7f4c9d2a61e8b305';
+const INSTALL_KEY = 'BURAYA_KENDI_GIZLI_ANAHTARINI_YAZ';
 const CMS_VERSION = '2.3.1';
 const TARGET_DIR = __DIR__ . '/drupal-cms';
 
