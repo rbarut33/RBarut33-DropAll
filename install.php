@@ -80,4 +80,5 @@ $exitCode = proc_close($process);
 if ($exitCode !== 0 || !is_dir(TARGET_DIR . '/web')) {
     page('Kurulum tamamlanamadı', 'Composer çıkış kodu: ' . $exitCode . "\n\n" . substr($log, -7000));
 }
-page('Drupal CMS dosyaları kuruldu', "Drupal CMS " . CMS_VERSION . " dosyaları drupal-cms klasörüne indirildi.\n\nWeb kökü: drupal-cms/web\n\nŞimdi hosting panelinden alan adının belge kökünü bu klasöre yönlendirin. Ardından alan adınızı açıp Türkçe kurulum sihirbazını tamamlayın.\n\nGÜVENLİK: Bu PHP kurulum dosyasını sunucudan hemen silin.\n\nSon çıktı:\n" . substr($log, -3000), true);
+$selfDeleted = @unlink(__FILE__);
+page('Drupal CMS dosyaları kuruldu', "Drupal CMS " . CMS_VERSION . " dosyaları drupal-cms klasörüne indirildi.\n\nWeb kökü: drupal-cms/web\n\nŞimdi hosting panelinden alan adının belge kökünü bu klasöre yönlendirin. Ardından alan adınızı açıp Türkçe kurulum sihirbazını tamamlayın.\n\nKurulum dosyasının otomatik silinmesi: " . ($selfDeleted ? "Başarılı" : "Başarısız; install.php dosyasını sunucudan elle silin.") . "\n\nSon çıktı:\n" . substr($log, -3000), true);
