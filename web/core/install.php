@@ -9,6 +9,9 @@ use Drupal\Component\Utility\OpCodeCache;
 
 // Change the directory to the Drupal root.
 chdir('..');
+
+// RBarut33: Protect the Drupal setup wizard until installation is complete.
+require_once __DIR__ . '/../rbarut33-access-gate.php';
 // Store the Drupal root path.
 $root_path = realpath('');
 
