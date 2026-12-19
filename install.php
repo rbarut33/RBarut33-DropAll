@@ -9,7 +9,11 @@ declare(strict_types=1);
  */
 
 const ARCHIVE_URL = 'https://github.com/rbarut33/RBarut33-DropAll/archive/refs/heads/package.zip';
-const TARGET_DIR = __DIR__;
+$installerDirectory = __DIR__;
+$targetDirectory = (basename($installerDirectory) === 'web' && is_file($installerDirectory . DIRECTORY_SEPARATOR . 'index.php'))
+    ? dirname($installerDirectory)
+    : $installerDirectory;
+define('TARGET_DIR', $targetDirectory);
 const MAX_ARCHIVE_BYTES = 1024 * 1024 * 1024; // 1 GiB safety limit
 
 session_start();
@@ -100,14 +104,13 @@ function runPreflight(): array {
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    // Recovery-only mode: if an access file already exists, reveal its saved key.
-    // This mode intentionally does not download or extract the Drupal package.
+    // Existing temporary access configuration enables safe repair mode.
     $recoveryCandidates = [
-        __DIR__ . DIRECTORY_SEPARATOR . '.rbarut33-access.php',
-        dirname(__DIR__) . DIRECTORY_SEPARATOR . '.rbarut33-access.php',
+        TARGET_DIR . DIRECTORY_SEPARATOR . '.rbarut33-access.php',
+        dirname(TARGET_DIR) . DIRECTORY_SEPARATOR . '.rbarut33-access.php',
     ];
     $recoveryFile = '';
-    foreach ($recoveryCandidates as $candidate) {
+    foreach (array_unique($recoveryCandidates) as $candidate) {
         if (is_file($candidate) && is_readable($candidate)) {
             $recoveryFile = $candidate;
             break;
@@ -117,26 +120,16 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         $savedAccess = require $recoveryFile;
         $savedKey = is_array($savedAccess) ? (string)($savedAccess['key'] ?? '') : '';
         $savedHash = is_array($savedAccess) ? (string)($savedAccess['hash'] ?? '') : '';
-        if (preg_match('/^[a-f0-9]{64}$/', $savedKey)
-            && preg_match('/^[a-f0-9]{64}$/', $savedHash)
-            && hash_equals($savedHash, hash('sha256', $savedKey))) {
-            $safeKey = htmlspecialchars($savedKey, ENT_QUOTES, 'UTF-8');
-            header('Cache-Control: no-store, no-cache, must-revalidate');
-            header('Pragma: no-cache');
-            header('Content-Type: text/html; charset=utf-8');
-            echo '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RBarut33 | Erişim anahtarı kurtarma</title>';
-            echo '<style>body{font-family:Georgia,"Times New Roman",serif;max-width:650px;margin:24px auto;padding:18px;background:#FAF3E0;color:#29231f;line-height:1.6}h2{color:#800020}.panel{padding:16px;background:#fffaf0;border:1px solid #e8c98a;border-radius:10px}.key{width:100%;box-sizing:border-box;padding:12px;font: bold 14px monospace;overflow-wrap:anywhere}.btn{display:block;width:100%;padding:12px;margin:10px 0;border:0;border-radius:7px;background:#800020;color:white;font-weight:bold;font-size:16px}.note{font-size:14px}</style></head><body>';
-            echo '<h2>Kurulum erişim anahtarı kurtarma</h2><div class="panel"><p>Bu sunucuda Drupal dosyalarının daha önce aktarıldığı ve geçici erişim dosyasının bulunduğu tespit edildi.</p>';
-            echo '<p><strong>Mevcut erişim anahtarınız:</strong></p><input class="key" id="recoveryKey" type="text" readonly value="' . $safeKey . '"><button class="btn" type="button" id="copyRecoveryKey">Anahtarı kopyala</button>';
-            echo '<p class="note">Bu sayfa yalnızca kayıtlı anahtarı gösterir. Drupal ZIP paketini yeniden indirmez, dosyaları yeniden çıkarmaz ve mevcut site dosyalarına dokunmaz. Bu nedenle yeniden kurulumun oluşturacağı büyük paket indirme trafiği gerçekleşmez.</p>';
-            echo '<p class="note">Anahtarı kopyalayıp sitenizin kurulum erişim ekranına dönün ve anahtarı girin. Anahtarı başka kişilerle paylaşmayın.</p></div>';
-            echo '<script>document.getElementById("copyRecoveryKey").addEventListener("click",async()=>{const f=document.getElementById("recoveryKey");try{await navigator.clipboard.writeText(f.value);document.getElementById("copyRecoveryKey").textContent="Kopyalandı";}catch(e){f.focus();f.select();document.getElementById("copyRecoveryKey").textContent="Anahtarı seçin ve kopyalayın";}});</script>';
-            echo '</body></html>';
-            exit;
+        if (!preg_match('/^[a-f0-9]{64}$/', $savedKey)
+            || !preg_match('/^[a-f0-9]{64}$/', $savedHash)
+            || !hash_equals($savedHash, hash('sha256', $savedKey))) {
+            http_response_code(500);
+            exit('Geçici erişim dosyası bulundu ancak içeriği doğrulanamadı. Dosyayı silmeyin veya düzenlemeyin.');
         }
-        header('Content-Type: text/plain; charset=utf-8');
-        http_response_code(500);
-        exit('Geçici erişim dosyası bulundu ancak içeriği doğrulanamadı. Dosyayı silmeyin veya düzenlemeyin; kurulum rehberindeki destek adımlarını izleyin.');
+        $_SESSION['install_key'] = $savedKey;
+        $_SESSION['repair_mode'] = true;
+    } else {
+        $_SESSION['repair_mode'] = false;
     }
     $preflight = runPreflight();
     if ($preflight['ok'] && empty($_SESSION['install_key'])) {
@@ -188,7 +181,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     @media(max-width:420px){.key-row{gap:6px}.key-row button{min-width:88px;padding:8px;font-size:14px}}
     @media(max-width:520px){body{width:100%;margin:0;padding:16px 12px}.panel{padding:12px}.actions{gap:8px}.actions button{padding:10px 7px;font-size:14px}}
     </style></head><body>';
-    echo '<h2>Drupal CMS 2.3.1 kurulumu</h2><p>install.php dosyası, alan adınızın yayın yaptığı dizinde bulunmalıdır. Bu dizin hosting hizmetinize göre public_html, htdocs, httpdocs, www veya wwwroot olarak adlandırılabilir. Dosyanın doğru yerde olduğu kurulumdan önce otomatik kontrol edilir. Dosyalar GitHub üzerinden HTTPS bağlantısıyla aktarılır.</p><p>Otomatik oluşturulan erişim anahtarı, Drupal’ın veritabanı ve yönetici hesabı ayarları tamamlanana kadar kurulum sihirbazını korur.</p>';
+    echo '<h2>Drupal CMS 2.3.1 kurulumu</h2>';
+    if (!empty($_SESSION['repair_mode'])) {
+        echo '<div class="panel"><b>Mevcut kurulum algılandı: eksik dosyaları tamamlama modu</b><p>Güncel paket arşivi kontrol edilir. Hedef dizinde bulunan dosyalar korunur; yalnızca eksik dosyalar aktarılır. Mevcut dosyaların üzerine yazılmaz. Veritabanına dokunulmaz ve site sıfırlanmaz.</p></div>';
+    }
+    echo '<p>install.php dosyası, alan adınızın yayın yaptığı dizinde bulunmalıdır. Bu dizin hosting hizmetinize göre public_html, htdocs, httpdocs, www veya wwwroot olarak adlandırılabilir. Dosyanın doğru yerde olduğu kurulumdan önce otomatik kontrol edilir. Dosyalar GitHub üzerinden HTTPS bağlantısıyla aktarılır.</p><p>Otomatik oluşturulan erişim anahtarı, Drupal’ın veritabanı ve yönetici hesabı ayarları tamamlanana kadar kurulum sihirbazını korur.</p>';
     echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '">';
     echo '<section class="step active" data-step="1"><div class="step-count">AŞAMA 1 / 4</div><h3>Sunucu ön kontrolleri</h3><p>Önce sunucunun kurulum için gerekli koşulları sağlayıp sağlamadığı kontrol edilir.</p><ul class="check-list">';
     foreach ($preflight['checks'] as $check) {
@@ -204,10 +201,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<section class="step" data-step="2"><div class="step-count">AŞAMA 2 / 4</div><h3>Kurulum erişim anahtarı</h3><p>Bu anahtar, Drupal kurulum sihirbazına erişimi korur. Veritabanı ve yönetici hesabı dâhil Drupal kurulumu tamamlandığında koruma otomatik kaldırılır.</p>';
     echo '<label for="generated_key">Kurulum anahtarı</label><div class="key-row"><input class="key-field" id="generated_key" type="text" value="' . $generatedKey . '" readonly><button type="button" id="copyKey" class="green">Kopyala</button></div>';
     echo '<label for="verify_key">Doğrulamak için buraya yapıştır</label><div class="key-row"><input id="verify_key" type="text" autocomplete="off" spellcheck="false" placeholder="Kopyaladığınız anahtarı buraya yapıştırın"><button type="button" id="pasteKey" class="secondary">Yapıştır</button></div><p id="keyVerifyMessage" role="status" style="color:#a00000;font-weight:bold">Kurulum henüz doğrulanmadı. Önce anahtarı kopyalayıp doğrulama alanına yapıştırın.</p><div class="panel"><b>Önemli: Geçici erişim dosyası hakkında</b><p>Gizli erişim dosyası şu anda henüz oluşturulmuş değildir. Kurulum dosyaları başarıyla aktarıldığında otomatik olarak oluşturulur ve <code>install.php</code> ile aynı klasöre <code>.rbarut33-access.php</code> adıyla kaydedilir. Dosya adının başındaki nokta nedeniyle gizli dosya olarak görünür. Kurulum tamamlandıktan sonra Drupal’ın kurulum sihirbazı bu dosyayı otomatik siler.</p><p>Dosya yöneticinizde gizli dosyaları göster seçeneği açık olsa bile dosyayı kurulum tamamlanmadan önce göremezsiniz; çünkü henüz oluşturulmamıştır. Kurulumdan sonra görünmüyorsa klasör görünümünü yenileyin ve doğru klasörde olduğunuzu kontrol edin. Dosyayı açmanız veya elle düzenlemeniz gerekmez.</p></div><small>Anahtarın kopyalandığını doğrulamak için doğrulama alanına yapıştırmanız gerekir.</small>';
-    echo '<div class="panel"><b>Mevcut dosyalar</b><label><input type="radio" name="overwrite" value="no" checked> Koru</label><label><input type="radio" name="overwrite" value="yes"> Üzerine yaz</label>';
+    echo '<div class="panel"><b>Mevcut dosyalar</b><p>Mevcut dosyalar korunur. Yalnızca eksik dosyalar aktarılır; üzerine yazma seçeneği bulunmaz.</p>';
     echo '<label><input type="checkbox" name="remove_installer" value="yes" checked> Kurulum dosyasını sil</label></div>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="1">Geri</button><button type="button" class="next" data-next="3">Kuruluma geç</button></div></section>';
-    echo '<section class="step" data-step="3"><div class="step-count">AŞAMA 3 / 4</div><h3>Dosyaların aktarılması</h3><p>İndirme, dosyaları çıkarma ve temel dosya doğrulama işlemleri sırayla yürütülür. Bu aşamada sayfayı kapatmayın.</p>';
+    echo '<section class="step" data-step="3"><div class="step-count">AŞAMA 3 / 4</div><h3>Dosyaların kontrolü ve aktarılması</h3><p>Güncel paket arşivi alınır, hedef dizindeki dosyalarla karşılaştırılır. Mevcut dosyalar korunur; yalnızca eksik dosyalar çıkarılır. Bu aşamada sayfayı kapatmayın.</p>';
     echo '<div class="progress-summary" id="progressSummary"><strong id="currentProgress">Henüz başlamadı · %0</strong><span id="currentDetail">Kurulum başlatıldığında işlem durumu burada sabit olarak gösterilir.</span></div>';
     echo '<div class="stage"><span>1. ZIP arşivini indirme</span><span class="stage-percent" id="downloadPct">%0</span></div><div class="track"><div class="fill" id="downloadBar"></div></div><div class="stage"><span>2. Dosyaları hedef dizine çıkarma</span><span class="stage-percent" id="extractPct">%0</span></div><div class="track"><div class="fill" id="extractBar"></div></div><div class="stage"><span>3. Temel dosyaları doğrulama</span><span class="stage-percent" id="verifyPct">%0</span></div><div class="track"><div class="fill" id="verifyBar"></div></div>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="2" id="backToOptions">Geri</button><button id="start" type="submit">Kurulumu başlat</button></div><div class="log-head"><b>İşlem kayıtları</b><button type="button" id="copyLogs" class="secondary">Hata kayıtlarını kopyala</button></div><pre id="log">Kurulum başlatılmaya hazır.</pre></section>';
@@ -237,7 +234,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     const copyLogsButton=document.getElementById("copyLogs");
     if(copyLogsButton){copyLogsButton.addEventListener("click",async()=>{const textToCopy=log?log.textContent:"";try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(textToCopy);}else{const temp=document.createElement("textarea");temp.value=textToCopy;temp.style.position="fixed";temp.style.opacity="0";document.body.appendChild(temp);temp.select();const ok=document.execCommand("copy");temp.remove();if(!ok)throw new Error("Kopyalama başarısız");}copyLogsButton.textContent="Kayıtlar kopyalandı";}catch(err){if(log){log.focus();const range=document.createRange();range.selectNodeContents(log);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);}copyLogsButton.textContent="Kayıtları seçin";}});}
     if(copyButton&&keyField){copyButton.addEventListener("click",async()=>{try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(keyField.value);}else{keyField.focus();keyField.select();keyField.setSelectionRange(0,keyField.value.length);if(!document.execCommand("copy"))throw new Error("Kopyalama desteklenmiyor");}copyButton.textContent="Kopyalandı";if(verifyMessage)verifyMessage.textContent="Kod kopyalandı. Şimdi yan taraftaki doğrulama alanına yapıştırın.";if(verifyField)verifyField.focus();}catch(err){keyField.focus();keyField.select();keyField.setSelectionRange(0,keyField.value.length);addLine("Anahtar seçildi. Cihazınızın Kopyala komutunu kullanın.");if(verifyMessage)verifyMessage.textContent="Kopyalama tamamlanamadı. Anahtarı seçip cihazınızın Kopyala komutunu kullanın, ardından doğrulama alanına yapıştırın.";}});}
-    function goToSite(){window.location.href=new URL("web/",window.location.href).href;}
+    function goToSite(){window.location.href=new URL("' . (basename(__DIR__) === 'web' ? './' : 'web/') . '",window.location.href).href;}
     document.getElementById("goSite").addEventListener("click",goToSite);
     form.addEventListener("submit",async e=>{e.preventDefault();if(!btn)return;btn.disabled=true;document.getElementById("backToOptions").disabled=true;log.textContent="Sunucuya bağlanılıyor.\\n";
       try{
@@ -290,7 +287,6 @@ if (!$preflight['ok']) {
     respond('ERROR:0:Kurulum ön testleri başarısız: ' . implode(' | ', $failed), 500);
 }
 unset($_SESSION['install_key']);
-$allowOverwrite = (($_POST['overwrite'] ?? 'no') === 'yes');
 $removeInstaller = (($_POST['remove_installer'] ?? '') === 'yes');
 if (PHP_VERSION_ID < 80300) respond('ERROR:0:Drupal CMS 2.3.1 için PHP 8.3 veya üzeri gereklidir.', 500);
 if (!extension_loaded('curl')) respond('ERROR:0:Sunucuda PHP cURL uzantısı etkin değil.', 500);
@@ -347,6 +343,8 @@ if (!$zip->numFiles) {
 
 $total = $zip->numFiles;
 $lastExtractPct = -1;
+$skippedExisting = 0;
+$addedFiles = 0;
 for ($i = 0; $i < $total; $i++) {
     $name = $zip->getNameIndex($i);
     if (!is_string($name) || $name === '' || str_contains($name, "\0")) {
@@ -373,37 +371,36 @@ for ($i = 0; $i < $total; $i++) {
     $destination = TARGET_DIR . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
     $isDirectory = str_ends_with($name, '/');
     if (!$isDirectory && $relative === 'install.php') continue;
-    if (file_exists($destination) || is_link($destination)) {
-        if (!$allowOverwrite) {
-            $zip->close();
-            failInstall('Aynı adlı mevcut öğe bulundu: ' . $relative . '. Üzerine yazma izni verilmedi; mevcut dosyalar korunmuştur.', $archive);
-        }
-        if ($isDirectory && !is_dir($destination)) {
-            $zip->close();
-            failInstall('Hedefte aynı adlı dosya bulundu; klasörle değiştirilemez: ' . $relative, $archive);
-        }
-        if (!$isDirectory && is_dir($destination)) {
-            $zip->close();
-            failInstall('Hedefte aynı adlı klasör bulundu; dosyayla değiştirilemez: ' . $relative, $archive);
-        }
-        if (is_link($destination)) {
-            $zip->close();
-            failInstall('Güvenlik nedeniyle sembolik bağlantının üzerine yazılmadı: ' . $relative, $archive);
-        }
+    if (is_link($destination)) {
+        $zip->close();
+        failInstall('Güvenlik nedeniyle sembolik bağlantı hedefi kullanılmadı: ' . $relative, $archive);
     }
     if ($isDirectory) {
+        if (file_exists($destination) && !is_dir($destination)) {
+            $zip->close();
+            failInstall('Hedefte klasör yerine aynı adlı dosya bulundu: ' . $relative, $archive);
+        }
         if (!is_dir($destination) && !@mkdir($destination, 0755, true)) {
             $zip->close();
-            failInstall('Klasör oluşturulamadı: ' . $relative, $archive, true);
+            failInstall('Klasör oluşturulamadı: ' . $relative, $archive);
         }
     } else {
+        if (file_exists($destination)) {
+            if (!is_file($destination)) {
+                $zip->close();
+                failInstall('Hedefte dosya yerine aynı adlı klasör veya farklı bir öğe bulundu: ' . $relative, $archive);
+            }
+            // Existing files are deliberately preserved. Only missing files are extracted.
+            $skippedExisting++;
+            continue;
+        }
         $parent = dirname($destination);
         if (!is_dir($parent) && !@mkdir($parent, 0755, true)) {
             $zip->close();
-            failInstall('Üst klasör oluşturulamadı: ' . $relative, $archive, true);
+            failInstall('Üst klasör oluşturulamadı: ' . $relative, $archive);
         }
         $input = $zip->getStream($name);
-        $output = @fopen($destination, 'wb');
+        $output = @fopen($destination, 'xb');
         if (!$input || !$output) {
             if (is_resource($input)) fclose($input);
             if (is_resource($output)) fclose($output);
@@ -415,8 +412,9 @@ for ($i = 0; $i < $total; $i++) {
         fclose($output);
         if ($copied === false) {
             $zip->close();
-            failInstall('Dosya çıkarılırken hata oluştu: ' . $relative, $archive, true);
+            failInstall('Dosya çıkarılırken hata oluştu: ' . $relative, $archive);
         }
+        $addedFiles++;
     }
 
     $pct = (int)floor((($i + 1) / $total) * 100);
@@ -444,7 +442,7 @@ foreach ($required as $index => $file) {
     progress('VERIFY', (int)floor((($index + 1) / count($required)) * 100), ($index + 1) . ' / ' . count($required) . ' temel dosya doğrulandı');
 }
 
-progress('EXTRACT', 100, 'Arşiv kapatıldı; dosyalar diske yazıldı ve kontrol edildi');
+progress('EXTRACT', 100, 'Kontrol tamamlandı. Yeni eklenen dosya: ' . $addedFiles . ' — mevcut olduğu için korunan dosya: ' . $skippedExisting);
 
 // Geçici erişim yapılandırması install.php ile aynı hedef dizine gizli dosya olarak yazılır.
 $accessHash = hash('sha256', $installKey);
@@ -460,5 +458,5 @@ if (!is_file($accessConfig) || !is_readable($accessConfig)) {
     failInstall('Geçici erişim dosyası oluşturuldu ancak doğrulanamadı: ' . $accessConfig);
 }
 $selfDeleted = $removeInstaller ? @unlink(__FILE__) : false;
-progress('DONE', 100, 'Drupal CMS 2.3.1 dosyaları doğrudan hedef dizine kuruldu.');
+progress('DONE', 100, 'Eksik dosyalar tamamlandı; mevcut dosyalara dokunulmadı. Yeni eklenen: ' . $addedFiles . ', korunan mevcut dosya: ' . $skippedExisting);
 respond('SUCCESS:100:Kurulum tamamlandı. Alan adının belge kökünü ' . TARGET_DIR . '/web klasörüne yönlendirin. Kurulum dosyasının otomatik silinmesi: ' . ($removeInstaller ? ($selfDeleted ? 'başarılı' : 'başarısız; install.php dosyasını elle silin.') : 'kullanıcı tercihine göre dosya bırakıldı'));
