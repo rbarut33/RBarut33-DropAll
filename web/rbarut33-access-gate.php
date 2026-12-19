@@ -13,7 +13,8 @@ if (!is_file($access_key_file)) {
   return;
 }
 
-$access_key_hash = require $access_key_file;
+$access_key_data = require $access_key_file;
+$access_key_hash = is_array($access_key_data) ? ($access_key_data['hash'] ?? '') : $access_key_data;
 if (!is_string($access_key_hash) || !preg_match('/^[a-f0-9]{64}$/', $access_key_hash)) {
   http_response_code(503);
   header('Content-Type: text/plain; charset=utf-8');
