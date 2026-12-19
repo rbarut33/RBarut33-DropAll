@@ -51,25 +51,36 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     $csrf = htmlspecialchars($_SESSION['install_csrf'], ENT_QUOTES, 'UTF-8');
     header('Content-Type: text/html; charset=utf-8');
     echo '<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Drupal CMS 2.3.1 Kurulumu</title>';
-    echo '<style>body{font:16px system-ui;max-width:720px;margin:35px auto;padding:0 16px;color:#222}input,button{font:inherit;padding:12px;width:100%;box-sizing:border-box;margin:8px 0}button{background:#800020;color:white;border:0;border-radius:6px}pre{white-space:pre-wrap;background:#f3f3f3;padding:14px;border-radius:6px;min-height:100px}small{color:#555}</style>';
+    echo '<style>body{font:16px system-ui;max-width:760px;margin:28px auto;padding:0 16px;color:#222}button{font:inherit;padding:13px;width:100%;box-sizing:border-box;margin:10px 0;background:#800020;color:white;border:0;border-radius:7px}button:disabled{opacity:.55} .stage{margin:18px 0 8px;font-weight:600}.track{height:12px;background:#e8e8e8;border-radius:20px;overflow:hidden}.fill{height:100%;width:0;background:#800020;transition:width .15s}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;padding:14px;border-radius:7px;min-height:120px;max-height:360px;overflow:auto;font-size:13px}small{color:#555}</style>';
     echo '<h2>Drupal CMS 2.3.1 kurulumu</h2><p>GitHub deposundaki hazır dosyalar ZIP içindeki üst klasör atlanarak doğrudan bu dizine çıkarılacaktır.</p>';
     echo '<p>Kurulum Composer, Git, SSH, PHP CLI veya proc_open kullanmaz. Sunucuda PHP 8.3+, cURL ve ZipArchive gerekir.</p>';
     echo '<p><b>Önemli:</b> Dizin içinde Drupal dosyaları veya aynı adlı dosyalar varsa işlem durur; mevcut dosyalar korunur.</p>';
+    echo '<div class="stage">İndirme</div><div class="track"><div class="fill" id="downloadBar"></div></div><div class="stage">Dosyaları çıkarma</div><div class="track"><div class="fill" id="extractBar"></div></div><div class="stage">Son kontrol</div><div class="track"><div class="fill" id="verifyBar"></div></div>';
     echo '<form id="installer"><input type="hidden" name="csrf" value="' . $csrf . '"><button id="start" type="submit">Kurulumu başlat</button></form>';
     echo '<pre id="log">Kurulum başlatılmaya hazır.</pre><script>
     const form=document.getElementById("installer"),log=document.getElementById("log"),btn=document.getElementById("start");
-    form.addEventListener("submit",async e=>{e.preventDefault();btn.disabled=true;log.textContent="Bağlantı kuruluyor…\\n";
-      try{const r=await fetch(location.href,{method:"POST",body:new FormData(form)});if(!r.body)throw new Error("Sunucu canlı çıktı akışını desteklemiyor.");
-        const reader=r.body.getReader(),decoder=new TextDecoder();let pending="";
-        while(true){const x=await reader.read();if(x.done)break;pending+=decoder.decode(x.value,{stream:true});const lines=pending.split("\\n");pending=lines.pop();
-          for(const line of lines){if(!line)continue;const p=line.split(":");const stage=p[0],pct=p[1],detail=p.slice(2).join(":");
-            if(stage==="DOWNLOAD"||stage==="EXTRACT")log.textContent=stage==="DOWNLOAD"?"İndirme: "+pct+"%  "+detail+"\\n"+log.textContent:"Dosyalar açılıyor: "+pct+"%  "+detail+"\\n"+log.textContent;
-            else log.textContent+=line+"\\n";
+    const bars={DOWNLOAD:document.getElementById("downloadBar"),EXTRACT:document.getElementById("extractBar"),VERIFY:document.getElementById("verifyBar")};
+    function addLine(s){log.textContent+=s+"\\n";log.scrollTop=log.scrollHeight;}
+    form.addEventListener("submit",async e=>{e.preventDefault();btn.disabled=true;log.textContent="Sunucuya bağlanılıyor.\\n";
+      try{
+        const r=await fetch(location.href,{method:"POST",body:new FormData(form),cache:"no-store"});
+        if(!r.body)throw new Error("Sunucu canlı çıktı akışını desteklemiyor.");
+        const reader=r.body.getReader(),decoder=new TextDecoder();let pending="",success=false;
+        while(true){
+          const x=await reader.read();if(x.done)break;
+          pending+=decoder.decode(x.value,{stream:true});
+          const lines=pending.split("\\n");pending=lines.pop();
+          for(const line of lines){
+            if(!line)continue;
+            const p=line.split(":");const stage=p[0],pct=Math.max(0,Math.min(100,Number(p[1])||0)),detail=p.slice(2).join(":");
+            if(bars[stage]){bars[stage].style.width=pct+"%";addLine((stage==="DOWNLOAD"?"İndirme":stage==="EXTRACT"?"Dosyaları çıkarma":"Son kontrol")+": "+pct+"% — "+detail);}
+            else {addLine(line);if(stage==="SUCCESS")success=true;}
           }
         }
-        if(pending)log.textContent+=pending+"\\n";
-        if(!r.ok)btn.disabled=false;
-      }catch(err){log.textContent+="HATA: "+err.message;btn.disabled=false;}
+        if(pending){addLine(pending);if(pending.startsWith("SUCCESS:"))success=true;}
+        if(!r.ok||!success){addLine("İşlem başarıyla tamamlandığı doğrulanamadı. Yukarıdaki hata/sonuç satırını kontrol edin.");btn.disabled=false;}
+        else {addLine("Sunucu yanıtı tamamlandı. Kurulum sonucu doğrulandı.");}
+      }catch(err){addLine("HATA: "+err.message);btn.disabled=false;}
     });
     </script></html>';
     exit;
@@ -218,13 +229,16 @@ $required = [
     'web/index.php',
     'web/core/lib/Drupal.php',
 ];
-foreach ($required as $file) {
-    if (!is_file(TARGET_DIR . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $file))) {
-        failInstall('Kurulum doğrulaması başarısız. Eksik dosya: ' . $file, '', true);
+foreach ($required as $index => $file) {
+    clearstatcache(true);
+    $fullPath = TARGET_DIR . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $file);
+    if (!is_file($fullPath) || (filesize($fullPath) === 0 && $file !== 'composer.lock')) {
+        failInstall('Kurulum doğrulaması başarısız. Eksik veya boş dosya: ' . $file, '', true);
     }
+    progress('VERIFY', (int)floor((($index + 1) / count($required)) * 100), ($index + 1) . ' / ' . count($required) . ' temel dosya doğrulandı');
 }
 
-progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı');
+progress('EXTRACT', 100, 'Arşiv kapatıldı; dosyalar diske yazıldı ve kontrol edildi');
 $selfDeleted = @unlink(__FILE__);
 progress('DONE', 100, 'Drupal CMS 2.3.1 dosyaları doğrudan hedef dizine kuruldu.');
 respond('SUCCESS:100:Kurulum tamamlandı. Alan adının belge kökünü ' . TARGET_DIR . '/web klasörüne yönlendirin. Kurulum dosyasının otomatik silinmesi: ' . ($selfDeleted ? 'başarılı' : 'başarısız; install.php dosyasını elle silin.'));
