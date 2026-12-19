@@ -3,7 +3,8 @@ declare(strict_types=1);
 
 /**
  * RBarut33-DropAll | Drupal CMS 2.3.1 PHP ZIP installer
- * Upload to public_html/install.php, open it, enter the one-time password.
+ * Upload to the target directory as install.php and open it in a browser.
+ * The visible installation code is entered as plain text and is never stored.
  * No Composer, Git, SSH, PHP CLI or proc_open is used.
  */
 
@@ -54,9 +55,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<style>body{font:16px system-ui;max-width:760px;margin:28px auto;padding:0 16px;color:#222}button{font:inherit;padding:13px;width:100%;box-sizing:border-box;margin:10px 0;background:#800020;color:white;border:0;border-radius:7px}button:disabled{opacity:.55} .stage{margin:18px 0 8px;font-weight:600}.track{height:12px;background:#e8e8e8;border-radius:20px;overflow:hidden}.fill{height:100%;width:0;background:#800020;transition:width .15s}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;padding:14px;border-radius:7px;min-height:120px;max-height:360px;overflow:auto;font-size:13px}small{color:#555}</style>';
     echo '<h2>Drupal CMS 2.3.1 kurulumu</h2><p>GitHub deposundaki hazır dosyalar ZIP içindeki üst klasör atlanarak doğrudan bu dizine çıkarılacaktır.</p>';
     echo '<p>Kurulum Composer, Git, SSH, PHP CLI veya proc_open kullanmaz. Sunucuda PHP 8.3+, cURL ve ZipArchive gerekir.</p>';
-    echo '<p><b>Önemli:</b> Dizin içinde Drupal dosyaları veya aynı adlı dosyalar varsa işlem durur; mevcut dosyalar korunur.</p>';
+    $hasExisting = false;\n    foreach (new DirectoryIterator(TARGET_DIR) as $entry) { if (!$entry->isDot() && $entry->getFilename() !== basename(__FILE__)) { $hasExisting = true; break; } }\n    echo '<p><b>Kurulum kodu:</b> RBarut33 (bu alan parola alanı değildir; yazdığınız metin yalnızca bu kurulum isteğinde kullanılır ve kaydedilmez).</p>';\n    echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '">';\n    echo '<label for="install_code">Kurulum kodu</label><input id="install_code" name="install_code" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="Kurulum kodunu yazın" style="display:block;width:100%;box-sizing:border-box;padding:12px;margin:8px 0 16px;border:1px solid #bbb;border-radius:7px;font:inherit">';\n    echo '<label for="overwrite">' . ($hasExisting ? '<b>Bu dizinde mevcut dosyalar var.</b> Aynı adlı dosyaların üzerine yazılmasına izin verilsin mi?' : 'Mevcut dosyaların üzerine yazma izni') . '</label><select id="overwrite" name="overwrite" style="display:block;width:100%;padding:12px;margin:8px 0 16px;font:inherit"><option value="no" selected>Hayır, mevcut dosyaları koru</option><option value="yes">Evet, aynı adlı dosyaların üzerine yaz</option></select>';\n    echo '<label style="display:block;margin:8px 0 16px"><input type="checkbox" name="remove_installer" value="yes" checked> Kurulum tamamlanınca install.php dosyasını otomatik sil</label>';
     echo '<div class="stage">İndirme</div><div class="track"><div class="fill" id="downloadBar"></div></div><div class="stage">Dosyaları çıkarma</div><div class="track"><div class="fill" id="extractBar"></div></div><div class="stage">Son kontrol</div><div class="track"><div class="fill" id="verifyBar"></div></div>';
-    echo '<form id="installer"><input type="hidden" name="csrf" value="' . $csrf . '"><button id="start" type="submit">Kurulumu başlat</button></form>';
+    echo '<button id="start" type="submit">Kurulumu başlat</button></form>';
     echo '<pre id="log">Kurulum başlatılmaya hazır.</pre><script>
     const form=document.getElementById("installer"),log=document.getElementById("log"),btn=document.getElementById("start");
     const bars={DOWNLOAD:document.getElementById("downloadBar"),EXTRACT:document.getElementById("extractBar"),VERIFY:document.getElementById("verifyBar")};
@@ -98,12 +99,14 @@ if (empty($_SESSION['install_csrf']) || !hash_equals($_SESSION['install_csrf'], 
     respond('ERROR:0:Oturum doğrulanamadı. Sayfayı yenileyip tekrar deneyin.', 403);
 }
 unset($_SESSION['install_csrf']);
+$installCode = (string)($_POST['install_code'] ?? '');
+if (!hash_equals('RBarut33', $installCode)) respond('ERROR:0:Kurulum kodu hatalı.', 403);
+$allowOverwrite = (($_POST['overwrite'] ?? 'no') === 'yes');
+$removeInstaller = (($_POST['remove_installer'] ?? '') === 'yes');
 if (PHP_VERSION_ID < 80300) respond('ERROR:0:Drupal CMS 2.3.1 için PHP 8.3 veya üzeri gereklidir.', 500);
 if (!extension_loaded('curl')) respond('ERROR:0:Sunucuda PHP cURL uzantısı etkin değil.', 500);
 if (!class_exists('ZipArchive')) respond('ERROR:0:Sunucuda PHP ZipArchive uzantısı etkin değil.', 500);
 if (!is_writable(__DIR__)) respond('ERROR:0:Kurulum dizinine yazma izni yok.', 500);
-foreach (['web', 'vendor', 'composer.json', 'composer.lock'] as $marker) { if (file_exists(TARGET_DIR . DIRECTORY_SEPARATOR . $marker)) respond('ERROR:0:Bu dizinde Drupal dosyaları zaten bulunuyor. Hiçbir dosyaya dokunulmadı.', 409); }
-
 $archive = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'rbarut33-drupal-' . bin2hex(random_bytes(8)) . '.zip';
 $out = @fopen($archive, 'wb');
 if (!$out) respond('ERROR:0:Geçici ZIP dosyası oluşturulamadı.', 500);
@@ -181,11 +184,7 @@ for ($i = 0; $i < $total; $i++) {
     $destination = TARGET_DIR . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
     $isDirectory = str_ends_with($name, '/');
     if (!$isDirectory && $relative === 'install.php') continue;
-    if (!$isDirectory && file_exists($destination)) {
-        $zip->close();
-        failInstall('Hedef dizinde aynı adlı dosya zaten var: ' . $relative . '. Mevcut dosyalar korunmuştur.', $archive);
-    }
-    if ($isDirectory) {
+    if (file_exists($destination) || is_link($destination)) {\n        if (!$allowOverwrite) {\n            $zip->close();\n            failInstall('Aynı adlı mevcut öğe bulundu: ' . $relative . '. Üzerine yazma izni verilmedi; mevcut dosyalar korunmuştur.', $archive);\n        }\n        if ($isDirectory && !is_dir($destination)) {\n            $zip->close();\n            failInstall('Hedefte aynı adlı dosya bulundu; klasörle değiştirilemez: ' . $relative, $archive);\n        }\n        if (!$isDirectory && is_dir($destination)) {\n            $zip->close();\n            failInstall('Hedefte aynı adlı klasör bulundu; dosyayla değiştirilemez: ' . $relative, $archive);\n        }\n        if (is_link($destination)) {\n            $zip->close();\n            failInstall('Güvenlik nedeniyle sembolik bağlantının üzerine yazılmadı: ' . $relative, $archive);\n        }\n    }\n    if ($isDirectory) {
         if (!is_dir($destination) && !@mkdir($destination, 0755, true)) {
             $zip->close();
             failInstall('Klasör oluşturulamadı: ' . $relative, $archive, true);
@@ -239,6 +238,6 @@ foreach ($required as $index => $file) {
 }
 
 progress('EXTRACT', 100, 'Arşiv kapatıldı; dosyalar diske yazıldı ve kontrol edildi');
-$selfDeleted = @unlink(__FILE__);
+$selfDeleted = $removeInstaller ? @unlink(__FILE__) : false;
 progress('DONE', 100, 'Drupal CMS 2.3.1 dosyaları doğrudan hedef dizine kuruldu.');
-respond('SUCCESS:100:Kurulum tamamlandı. Alan adının belge kökünü ' . TARGET_DIR . '/web klasörüne yönlendirin. Kurulum dosyasının otomatik silinmesi: ' . ($selfDeleted ? 'başarılı' : 'başarısız; install.php dosyasını elle silin.'));
+respond('SUCCESS:100:Kurulum tamamlandı. Alan adının belge kökünü ' . TARGET_DIR . '/web klasörüne yönlendirin. Kurulum dosyasının otomatik silinmesi: ' . ($removeInstaller ? ($selfDeleted ? 'başarılı' : 'başarısız; install.php dosyasını elle silin.') : 'kullanıcı tercihine göre dosya bırakıldı'));
