@@ -1,0 +1,14 @@
+name: Drupal Canvas AI
+type: module
+description: 'AI for the Drupal Canvas'
+package: Drupal Canvas
+core_version_requirement: ^11.4.8
+dependencies:
+  - canvas:canvas
+  - ai_agents:ai_agents
+  - ai:ai
+
+# Information added by Drupal.org packaging script on 2026-12-16
+version: '1.14.2'
+project: 'canvas'
+datestamp: 1797446807

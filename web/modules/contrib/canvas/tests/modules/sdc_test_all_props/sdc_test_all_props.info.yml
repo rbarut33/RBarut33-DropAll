@@ -1,0 +1,8 @@
+name: '"All-Props" Test SDC '
+type: module
+package: Testing
+
+# Information added by Drupal.org packaging script on 2026-12-16
+version: '1.14.2'
+project: 'canvas'
+datestamp: 1797446807

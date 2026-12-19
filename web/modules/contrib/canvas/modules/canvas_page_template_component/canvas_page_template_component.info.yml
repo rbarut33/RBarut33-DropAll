@@ -1,0 +1,14 @@
+name: 'Drupal Canvas Page Template Component'
+type: module
+description: 'Exposes each installed theme''s page template (and its regions as slots) as a Drupal Canvas component for use in page variants.'
+package: 'Drupal Canvas'
+hidden: true
+core_version_requirement: ^11.4.8 || ^12
+php: 8.3
+dependencies:
+  - canvas:canvas
+
+# Information added by Drupal.org packaging script on 2026-12-16
+version: '1.14.2'
+project: 'canvas'
+datestamp: 1797446807

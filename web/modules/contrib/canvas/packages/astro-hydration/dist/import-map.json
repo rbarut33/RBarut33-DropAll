@@ -1,0 +1,25 @@
+{
+  "imports": {
+    "preact": "./_astro/preact.module.CiVBXwgl.js",
+    "preact/hooks": "./_astro/hooks.module.Ck19mQxT.js",
+    "react/jsx-runtime": "./_astro/jsx-runtime-default.CIGqppdD.js",
+    "react": "./_astro/compat.module.DXbH0UBK.js",
+    "react-dom": "./_astro/compat.module.DXbH0UBK.js",
+    "react-dom/client": "./_astro/compat.module.DXbH0UBK.js",
+    "clsx": "./_astro/clsx.CK6DzAsT.js",
+    "class-variance-authority": "./_astro/dist.SzqG0Sf5.js",
+    "tailwind-merge": "./_astro/bundle-mjs.Dmw06uk-.js",
+    "drupal-jsonapi-params": "./_astro/jsonapi-params.xYJu-N0V.js",
+    "swr": "./_astro/swr.Df1Vb3h9.js",
+    "@tailwindcss/typography": "./_astro/src.CmidkoYe.js",
+    "drupal-canvas": "./_astro/dist.DwyoBnBp.js",
+    "drupal-canvas/react": "./_astro/react.DeivA4xi.js",
+    "@/lib/FormattedText": "./_astro/FormattedText.BAmz_c5J.js",
+    "next-image-standalone": "./_astro/next-image-standalone.C_KsF9mM.js",
+    "@/lib/utils": "./_astro/utils.B7yfkGqL.js",
+    "@drupal-api-client/json-api-client": "./_astro/jsonapi-client.DSW8YliH.js",
+    "@/lib/jsonapi-utils": "./_astro/jsonapi-utils.BHmjRoFo.js",
+    "@/lib/drupal-utils": "./_astro/drupal-utils.DjJ4OlqU.js",
+    "@drupal-canvas/astro-hydration/hydration-data": "./_astro/hydration-data.CKHzSG5x.js"
+  }
+}

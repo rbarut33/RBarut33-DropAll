@@ -1,0 +1,14 @@
+name: Drupal Canvas Dev AI
+type: module
+description: 'Development module for building new Drupal Canvas AI features. Enables features that are still in development. Do not enable on production sites.'
+package: Drupal Canvas
+hidden: true
+core_version_requirement: ^11.4.8
+dependencies:
+  - canvas:canvas
+  - canvas:canvas_ai
+
+# Information added by Drupal.org packaging script on 2026-12-16
+version: '1.14.2'
+project: 'canvas'
+datestamp: 1797446807

@@ -1,0 +1,30 @@
+{
+  "../node_modules/@swc/wasm-web/wasm_bg.wasm": {
+    "file": "assets/wasm_bg-DgT3DkEm.wasm",
+    "src": "../node_modules/@swc/wasm-web/wasm_bg.wasm"
+  },
+  "../node_modules/tailwindcss-in-browser/dist/lightningcss_node-1.33.0.wasm": {
+    "file": "assets/lightningcss_node-1.33.0-DPpJVhKu.wasm",
+    "src": "../node_modules/tailwindcss-in-browser/dist/lightningcss_node-1.33.0.wasm"
+  },
+  "index.html": {
+    "file": "assets/index-BMmocuoX.js",
+    "name": "index",
+    "src": "index.html",
+    "isEntry": true,
+    "dynamicImports": [
+      "index.html"
+    ],
+    "css": [
+      "assets/index-ChihQjhb.css"
+    ],
+    "assets": [
+      "assets/lightningcss_node-1.33.0-DPpJVhKu.wasm",
+      "assets/wasm_bg-DgT3DkEm.wasm"
+    ]
+  },
+  "lib/code-editor-preview.js": {
+    "file": "assets/code-editor-preview-BekxQzAy.js",
+    "src": "lib/code-editor-preview.js"
+  }
+}

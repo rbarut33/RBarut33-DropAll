@@ -1,0 +1,13 @@
+name: Canvas Test Invalid Field
+type: module
+description: 'Test module for field validation in Drupal Canvas.'
+package: Testing
+dependencies:
+  - drupal:node
+  - canvas:canvas_test_article_fields
+core_version_requirement: ^11.4.8 || ^12
+
+# Information added by Drupal.org packaging script on 2026-12-16
+version: '1.14.2'
+project: 'canvas'
+datestamp: 1797446807

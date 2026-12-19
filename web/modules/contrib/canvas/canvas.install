@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+use Drupal\canvas\CanvasNotificationHandler;
+use Drupal\canvas\Health\HealthRecords;
+use Drupal\Core\Extension\ThemeHandlerInterface;
+use Drupal\Core\Extension\ThemeInstallerInterface;
+
+/**
+ * Implements hook_uninstall().
+ */
+function canvas_uninstall(bool $is_syncing): void {
+  $schema = \Drupal::database()->schema();
+  $tables = [
+    CanvasNotificationHandler::NOTIFICATION_TABLE,
+    CanvasNotificationHandler::NOTIFICATION_READ_TABLE,
+    HealthRecords::TABLE,
+  ];
+  foreach ($tables as $table) {
+    if ($schema->tableExists($table)) {
+      $schema->dropTable($table);
+    }
+  }
+}
+
+/**
+ * Install `canvas_stark` theme if not enabled.
+ */
+function canvas_update_11200(): void {
+  /** @var \Drupal\Core\Extension\ThemeHandlerInterface $theme_handler */
+  $theme_handler = \Drupal::service(ThemeHandlerInterface::class);
+  if (!$theme_handler->themeExists('canvas_stark')) {
+    // Ensure canvas_stark is installed.
+    // For that to happen when installing canvas with a recipe, we cannot do it
+    // conditionally based on the `$is_syncing` flag.
+    // @see \Drupal\canvas\Theme\CanvasThemeNegotiator
+    // @see \Drupal\Core\Theme\ThemeNegotiator::determineActiveTheme()
+    \Drupal::service(ThemeInstallerInterface::class)->install(['canvas_stark']);
+
+    // No need to manually flush caches during the update.
+    // @see \Drupal\system\Controller\DbUpdateController::triggerBatch()
+  }
+}

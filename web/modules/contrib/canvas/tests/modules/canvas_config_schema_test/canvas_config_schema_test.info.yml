@@ -1,0 +1,9 @@
+name: Canvas Config schema test
+description: 'Test schema definitions'
+package: Testing
+type: module
+
+# Information added by Drupal.org packaging script on 2026-12-16
+version: '1.14.2'
+project: 'canvas'
+datestamp: 1797446807

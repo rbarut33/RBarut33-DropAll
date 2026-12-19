@@ -1,0 +1,11 @@
+name: 'Canvas test: buggy ImageItemOverride'
+type: module
+description: 'Reproduces the bug where ImageItemOverride::calculateDependencies() incorrectly adds image.style.canvas_parametrized_width to every image field config.'
+package: Testing
+dependencies:
+  - canvas:canvas
+
+# Information added by Drupal.org packaging script on 2026-12-16
+version: '1.14.2'
+project: 'canvas'
+datestamp: 1797446807

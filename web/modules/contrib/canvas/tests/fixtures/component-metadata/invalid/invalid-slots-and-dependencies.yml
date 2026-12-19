@@ -1,0 +1,11 @@
+name: Invalid slots and dependencies
+machineName: invalid-slots-and-dependencies
+slots:
+  body:
+    title: ''
+    extra: rejected
+  main-content:
+    title: Main content
+dataDependencies:
+  entityFields:
+    reference: []

@@ -1,0 +1,11 @@
+<?php
+
+use Drupal\Core\Cache\Cache;
+
+/**
+ * Implements hook_install().
+ */
+function canvas_vite_install(): void {
+  // Invalidate library discovery so the Vite override takes effect.
+  Cache::invalidateTags(['library_info']);
+}

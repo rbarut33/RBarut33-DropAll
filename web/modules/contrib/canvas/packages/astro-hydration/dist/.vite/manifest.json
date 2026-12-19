@@ -1,0 +1,231 @@
+{
+  "../../node_modules/@astrojs/preact/dist/client.js": {
+    "file": "_astro/client.C4Nfbb17.js",
+    "name": "client",
+    "src": "../../node_modules/@astrojs/preact/dist/client.js",
+    "isEntry": true,
+    "imports": [
+      "_client.BAjfXz3W.js"
+    ]
+  },
+  "../../node_modules/@preact/signals/dist/signals.module.js": {
+    "file": "_astro/signals.module.BQIWdpbf.js",
+    "name": "signals.module",
+    "src": "../../node_modules/@preact/signals/dist/signals.module.js",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/@tailwindcss/typography/src/index.js": {
+    "file": "_astro/src.CmidkoYe.js",
+    "name": "src",
+    "src": "../../node_modules/@tailwindcss/typography/src/index.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "_rolldown-runtime.BWaJ3C7D.js"
+    ]
+  },
+  "../../node_modules/class-variance-authority/dist/index.mjs": {
+    "file": "_astro/dist.SzqG0Sf5.js",
+    "name": "dist",
+    "src": "../../node_modules/class-variance-authority/dist/index.mjs",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/clsx/dist/clsx.mjs": {
+    "file": "_astro/clsx.CK6DzAsT.js",
+    "name": "clsx",
+    "src": "../../node_modules/clsx/dist/clsx.mjs",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/preact/compat/dist/compat.module.js": {
+    "file": "_astro/compat.module.DXbH0UBK.js",
+    "name": "compat.module",
+    "src": "../../node_modules/preact/compat/dist/compat.module.js",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/preact/dist/preact.module.js": {
+    "file": "_astro/preact.module.CiVBXwgl.js",
+    "name": "preact.module",
+    "src": "../../node_modules/preact/dist/preact.module.js",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/preact/hooks/dist/hooks.module.js": {
+    "file": "_astro/hooks.module.Ck19mQxT.js",
+    "name": "hooks.module",
+    "src": "../../node_modules/preact/hooks/dist/hooks.module.js",
+    "isDynamicEntry": true
+  },
+  "../../node_modules/tailwind-merge/dist/bundle-mjs.mjs": {
+    "file": "_astro/bundle-mjs.Dmw06uk-.js",
+    "name": "bundle-mjs",
+    "src": "../../node_modules/tailwind-merge/dist/bundle-mjs.mjs",
+    "isDynamicEntry": true
+  },
+  "../drupal-canvas/dist/FormattedText.js": {
+    "file": "_astro/FormattedText.BAmz_c5J.js",
+    "name": "FormattedText",
+    "src": "../drupal-canvas/dist/FormattedText.js",
+    "isDynamicEntry": true
+  },
+  "../drupal-canvas/dist/drupal-utils.js": {
+    "file": "_astro/drupal-utils.DjJ4OlqU.js",
+    "name": "drupal-utils",
+    "src": "../drupal-canvas/dist/drupal-utils.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "_migration-CxRMGzhm.Dif1hc66.js"
+    ]
+  },
+  "../drupal-canvas/dist/index.js": {
+    "file": "_astro/dist.DwyoBnBp.js",
+    "name": "dist",
+    "src": "../drupal-canvas/dist/index.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "_migration-CxRMGzhm.Dif1hc66.js"
+    ]
+  },
+  "../drupal-canvas/dist/jsonapi-client.js": {
+    "file": "_astro/jsonapi-client.DSW8YliH.js",
+    "name": "jsonapi-client",
+    "src": "../drupal-canvas/dist/jsonapi-client.js",
+    "isDynamicEntry": true,
+    "imports": [
+      "_rolldown-runtime.BWaJ3C7D.js",
+      "_migration-CxRMGzhm.Dif1hc66.js"
+    ]
+  },
+  "../drupal-canvas/dist/jsonapi-utils.js": {
+    "file": "_astro/jsonapi-utils.BHmjRoFo.js",
+    "name": "jsonapi-utils",
+    "src": "../drupal-canvas/dist/jsonapi-utils.js",
+    "isDynamicEntry": true
+  },
+  "../drupal-canvas/dist/next-image-standalone.js": {
+    "file": "_astro/next-image-standalone.C_KsF9mM.js",
+    "name": "next-image-standalone",
+    "src": "../drupal-canvas/dist/next-image-standalone.js",
+    "isDynamicEntry": true
+  },
+  "../drupal-canvas/dist/react.js": {
+    "file": "_astro/react.DeivA4xi.js",
+    "name": "react",
+    "src": "../drupal-canvas/dist/react.js",
+    "isDynamicEntry": true
+  },
+  "../drupal-canvas/dist/utils.js": {
+    "file": "_astro/utils.B7yfkGqL.js",
+    "name": "utils",
+    "src": "../drupal-canvas/dist/utils.js",
+    "isDynamicEntry": true
+  },
+  "_client.BAjfXz3W.js": {
+    "file": "_astro/client.BAjfXz3W.js",
+    "name": "client",
+    "imports": [
+      "_preload-helper.DygEbaNj.js"
+    ],
+    "dynamicImports": [
+      "../../node_modules/@preact/signals/dist/signals.module.js"
+    ]
+  },
+  "_migration-CxRMGzhm.Dif1hc66.js": {
+    "file": "_astro/migration-CxRMGzhm.Dif1hc66.js",
+    "name": "migration-CxRMGzhm"
+  },
+  "_preload-helper.DygEbaNj.js": {
+    "file": "_astro/preload-helper.DygEbaNj.js",
+    "name": "preload-helper"
+  },
+  "_rolldown-runtime.BWaJ3C7D.js": {
+    "file": "_astro/rolldown-runtime.BWaJ3C7D.js",
+    "name": "rolldown-runtime"
+  },
+  "src/components/Stub.jsx": {
+    "file": "_astro/Stub.9hhNytfa.js",
+    "name": "Stub",
+    "src": "src/components/Stub.jsx",
+    "isEntry": true,
+    "imports": [
+      "_rolldown-runtime.BWaJ3C7D.js",
+      "_preload-helper.DygEbaNj.js"
+    ],
+    "dynamicImports": [
+      "../../node_modules/preact/dist/preact.module.js",
+      "../../node_modules/preact/compat/dist/compat.module.js",
+      "../../node_modules/preact/hooks/dist/hooks.module.js",
+      "src/lib/preact-render-to-string.ts",
+      "src/lib/jsx-runtime-default.js",
+      "../../node_modules/clsx/dist/clsx.mjs",
+      "../../node_modules/tailwind-merge/dist/bundle-mjs.mjs",
+      "../../node_modules/class-variance-authority/dist/index.mjs",
+      "src/lib/jsonapi-params.ts",
+      "src/lib/swr.ts",
+      "src/lib/hydration-data.ts",
+      "../../node_modules/@tailwindcss/typography/src/index.js",
+      "../drupal-canvas/dist/index.js",
+      "../drupal-canvas/dist/react.js",
+      "../drupal-canvas/dist/FormattedText.js",
+      "../drupal-canvas/dist/drupal-utils.js",
+      "../drupal-canvas/dist/next-image-standalone.js",
+      "../drupal-canvas/dist/utils.js",
+      "../drupal-canvas/dist/jsonapi-client.js",
+      "../drupal-canvas/dist/jsonapi-utils.js",
+      "src/lib/canvas-client.ts"
+    ]
+  },
+  "src/lib/canvas-client.ts": {
+    "file": "_astro/canvas-client.CZdWOI8u.js",
+    "name": "canvas-client",
+    "src": "src/lib/canvas-client.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "_client.BAjfXz3W.js",
+      "_preload-helper.DygEbaNj.js"
+    ]
+  },
+  "src/lib/hydration-data.ts": {
+    "file": "_astro/hydration-data.CKHzSG5x.js",
+    "name": "hydration-data",
+    "src": "src/lib/hydration-data.ts",
+    "isDynamicEntry": true
+  },
+  "src/lib/jsonapi-params.ts": {
+    "file": "_astro/jsonapi-params.xYJu-N0V.js",
+    "name": "jsonapi-params",
+    "src": "src/lib/jsonapi-params.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "_rolldown-runtime.BWaJ3C7D.js"
+    ]
+  },
+  "src/lib/jsx-runtime-default.js": {
+    "file": "_astro/jsx-runtime-default.CIGqppdD.js",
+    "name": "jsx-runtime-default",
+    "src": "src/lib/jsx-runtime-default.js",
+    "isDynamicEntry": true
+  },
+  "src/lib/preact-render-to-string.ts": {
+    "file": "_astro/preact-render-to-string.TEU9d9Hd.js",
+    "name": "preact-render-to-string",
+    "src": "src/lib/preact-render-to-string.ts",
+    "isDynamicEntry": true
+  },
+  "src/lib/swr.ts": {
+    "file": "_astro/swr.Df1Vb3h9.js",
+    "name": "swr",
+    "src": "src/lib/swr.ts",
+    "isDynamicEntry": true,
+    "imports": [
+      "_rolldown-runtime.BWaJ3C7D.js"
+    ]
+  },
+  "src/hydration.ts": {
+    "file": "hydration-Bu0mb_iP.js",
+    "name": "hydration",
+    "src": "src/hydration.ts",
+    "isEntry": true
+  },
+  "style.css": {
+    "file": "hydration-C2Z9L9Mm.css",
+    "src": "style.css"
+  }
+}

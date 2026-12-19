@@ -1,0 +1,7 @@
+test:
+  js:
+    js/test-value-updates.js: {}
+  dependencies:
+    - core/drupal
+    - core/jquery
+    - core/once
