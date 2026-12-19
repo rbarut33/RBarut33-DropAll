@@ -66,8 +66,6 @@ if (empty($_SESSION['rbarut33_index_authorized'])) {
   exit;
 }
 
-use Drupal\Core\DrupalKernel;
-
 require_once 'autoload_runtime.php';
 
 return static function () {
