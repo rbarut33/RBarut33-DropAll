@@ -10,6 +10,7 @@ declare(strict_types=1);
 
 const ARCHIVE_URL = 'https://github.com/rbarut33/RBarut33-DropAll/archive/refs/heads/main.zip';
 const TARGET_DIR = __DIR__;
+const INSTALL_CODE = 'RBarut33'; // Değiştirmek için bu değeri güncelleyin.
 const MAX_ARCHIVE_BYTES = 1024 * 1024 * 1024; // 1 GiB safety limit
 
 session_start();
@@ -52,14 +53,14 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     $csrf = htmlspecialchars($_SESSION['install_csrf'], ENT_QUOTES, 'UTF-8');
     header('Content-Type: text/html; charset=utf-8');
     echo '<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Drupal CMS 2.3.1 Kurulumu</title>';
-    echo '<style>body{font:16px system-ui;max-width:760px;margin:28px auto;padding:0 16px;color:#222}button{font:inherit;padding:13px;width:100%;box-sizing:border-box;margin:10px 0;background:#800020;color:white;border:0;border-radius:7px}button:disabled{opacity:.55} .stage{margin:18px 0 8px;font-weight:600}.track{height:12px;background:#e8e8e8;border-radius:20px;overflow:hidden}.fill{height:100%;width:0;background:#800020;transition:width .15s}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f3f3;padding:14px;border-radius:7px;min-height:120px;max-height:360px;overflow:auto;font-size:13px}small{color:#555}</style>';
+    echo '<style>body{font:16px Georgia,\'Times New Roman\',serif;max-width:760px;margin:28px auto;padding:24px 18px;color:#29231f;background:#FAF3E0;box-sizing:border-box}button{font:inherit;padding:13px;width:100%;box-sizing:border-box;margin:10px 0;background:#800020;color:white;border:0;border-radius:7px}button:disabled{opacity:.55} .stage{margin:18px 0 8px;font-weight:600}.track{height:12px;background:#e8c98a;border-radius:20px;overflow:hidden}.fill{height:100%;width:0;background:#006400;transition:width .15s}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#fffaf0;border:1px solid #e8c98a;padding:14px;border-radius:7px;min-height:120px;max-height:360px;overflow:auto;font-size:13px}small{color:#555}</style>';
     echo '<h2>Drupal CMS 2.3.1 kurulumu</h2><p>GitHub deposundaki hazır dosyalar ZIP içindeki üst klasör atlanarak doğrudan bu dizine çıkarılacaktır.</p>';
     echo '<p>Kurulum Composer, Git, SSH, PHP CLI veya proc_open kullanmaz. Sunucuda PHP 8.3+, cURL ve ZipArchive gerekir.</p>';
     $hasExisting = false;
     foreach (new DirectoryIterator(TARGET_DIR) as $entry) { if (!$entry->isDot() && $entry->getFilename() !== basename(__FILE__)) { $hasExisting = true; break; } }
     echo '<p><b>Kurulum kodu:</b> RBarut33 (bu alan parola alanı değildir; yazdığınız metin yalnızca bu kurulum isteğinde kullanılır ve kaydedilmez).</p>';
     echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '">';
-    echo '<label for="install_code">Kurulum kodu</label><input id="install_code" name="install_code" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="Kurulum kodunu yazın" style="display:block;width:100%;box-sizing:border-box;padding:12px;margin:8px 0 16px;border:1px solid #bbb;border-radius:7px;font:inherit">';
+    echo '<label for="install_code">Kurulum kodu</label><input id="install_code" name="install_code" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" required placeholder="RBarut33" style="display:block;width:100%;box-sizing:border-box;padding:12px;margin:8px 0 16px;border:1px solid #bbb;border-radius:7px;font:inherit">';
     echo '<label for="overwrite">' . ($hasExisting ? '<b>Bu dizinde mevcut dosyalar var.</b> Aynı adlı dosyaların üzerine yazılmasına izin verilsin mi?' : 'Mevcut dosyaların üzerine yazma izni') . '</label><select id="overwrite" name="overwrite" style="display:block;width:100%;padding:12px;margin:8px 0 16px;font:inherit"><option value="no" selected>Hayır, mevcut dosyaları koru</option><option value="yes">Evet, aynı adlı dosyaların üzerine yaz</option></select>';
     echo '<label style="display:block;margin:8px 0 16px"><input type="checkbox" name="remove_installer" value="yes" checked> Kurulum tamamlanınca install.php dosyasını otomatik sil</label>';
     echo '<div class="stage">İndirme</div><div class="track"><div class="fill" id="downloadBar"></div></div><div class="stage">Dosyaları çıkarma</div><div class="track"><div class="fill" id="extractBar"></div></div><div class="stage">Son kontrol</div><div class="track"><div class="fill" id="verifyBar"></div></div>';
@@ -106,7 +107,7 @@ if (empty($_SESSION['install_csrf']) || !hash_equals($_SESSION['install_csrf'], 
 }
 unset($_SESSION['install_csrf']);
 $installCode = (string)($_POST['install_code'] ?? '');
-if (!hash_equals('RBarut33', $installCode)) respond('ERROR:0:Kurulum kodu hatalı.', 403);
+if (!hash_equals(INSTALL_CODE, $installCode)) respond('ERROR:0:Kurulum kodu hatalı.', 403);
 $allowOverwrite = (($_POST['overwrite'] ?? 'no') === 'yes');
 $removeInstaller = (($_POST['remove_installer'] ?? '') === 'yes');
 if (PHP_VERSION_ID < 80300) respond('ERROR:0:Drupal CMS 2.3.1 için PHP 8.3 veya üzeri gereklidir.', 500);
