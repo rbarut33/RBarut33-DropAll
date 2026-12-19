@@ -8,7 +8,8 @@ declare(strict_types=1);
  * No Composer, Git, SSH, PHP CLI or proc_open is used.
  */
 
-const ARCHIVE_URL = 'https://github.com/rbarut33/RBarut33-DropAll/archive/refs/heads/package.zip';
+const TREE_URL = 'https://api.github.com/repos/rbarut33/RBarut33-DropAll/git/trees/package?recursive=1';
+const RAW_BASE_URL = 'https://raw.githubusercontent.com/rbarut33/RBarut33-DropAll/package/';
 $installerDirectory = __DIR__;
 $targetDirectory = (basename($installerDirectory) === 'web' && is_file($installerDirectory . DIRECTORY_SEPARATOR . 'index.php'))
     ? dirname($installerDirectory)
@@ -79,7 +80,7 @@ function runPreflight(): array {
     $networkOk = false;
     $networkDetail = 'Bağlantı kurulamadı';
     if (function_exists('curl_init')) {
-        $ch = curl_init(ARCHIVE_URL);
+        $ch = curl_init(TREE_URL);
         curl_setopt_array($ch, [
             CURLOPT_NOBODY => true,
             CURLOPT_FOLLOWLOCATION => true,
@@ -87,6 +88,7 @@ function runPreflight(): array {
             CURLOPT_CONNECTTIMEOUT => 15,
             CURLOPT_TIMEOUT => 30,
             CURLOPT_USERAGENT => 'RBarut33-Drupal-Installer/1.0',
+            CURLOPT_HTTPHEADER => ['Accept: application/vnd.github+json'],
             CURLOPT_RETURNTRANSFER => true,
         ]);
         curl_exec($ch);
@@ -96,7 +98,7 @@ function runPreflight(): array {
         $networkOk = $http >= 200 && $http < 400;
         $networkDetail = $networkOk ? 'GitHub bağlantısı başarılı (HTTP ' . $http . ')' : 'HTTP ' . $http . ($networkError !== '' ? ' — ' . $networkError : '');
     }
-    $checks[] = ['GitHub ZIP bağlantı testi', $networkOk, $networkDetail];
+    $checks[] = ['GitHub dosya listesi bağlantı testi', $networkOk, $networkDetail];
 
     $ok = true;
     foreach ($checks as $check) if (!$check[1]) $ok = false;
@@ -185,7 +187,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     if (!empty($_SESSION['repair_mode'])) {
         echo '<div class="panel"><b>Mevcut kurulum algılandı: eksik dosyaları tamamlama modu</b><p>Güncel paket arşivi kontrol edilir. Hedef dizinde bulunan dosyalar korunur; yalnızca eksik dosyalar aktarılır. Mevcut dosyaların üzerine yazılmaz. Veritabanına dokunulmaz ve site sıfırlanmaz.</p></div>';
     }
-    echo '<p>install.php dosyası, alan adınızın yayın yaptığı dizinde bulunmalıdır. Bu dizin hosting hizmetinize göre public_html, htdocs, httpdocs, www veya wwwroot olarak adlandırılabilir. Dosyanın doğru yerde olduğu kurulumdan önce otomatik kontrol edilir. Dosyalar GitHub üzerinden HTTPS bağlantısıyla aktarılır.</p><p>Otomatik oluşturulan erişim anahtarı, Drupal’ın veritabanı ve yönetici hesabı ayarları tamamlanana kadar kurulum sihirbazını korur.</p>';
+    echo '<p>install.php dosyası, alan adınızın yayın yaptığı dizinde bulunmalıdır. Bu dizin hosting hizmetinize göre public_html, htdocs, httpdocs, www veya wwwroot olabilir. Mevcut Drupal kurulumu algılanırsa dosyalar kontrol edilir ve yalnızca eksik olanlar GitHub üzerinden HTTPS bağlantısıyla aktarılır. Mevcut dosyaların üzerine yazılmaz.</p><p>Otomatik oluşturulan erişim anahtarı, Drupal’ın veritabanı ve yönetici hesabı ayarları tamamlanana kadar kurulum sihirbazını korur.</p>';
     echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '">';
     echo '<section class="step active" data-step="1"><div class="step-count">AŞAMA 1 / 4</div><h3>Sunucu ön kontrolleri</h3><p>Önce sunucunun kurulum için gerekli koşulları sağlayıp sağlamadığı kontrol edilir.</p><ul class="check-list">';
     foreach ($preflight['checks'] as $check) {
@@ -204,7 +206,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<div class="panel"><b>Mevcut dosyalar</b><p>Mevcut dosyalar korunur. Yalnızca eksik dosyalar aktarılır; üzerine yazma seçeneği bulunmaz.</p>';
     echo '<label><input type="checkbox" name="remove_installer" value="yes" checked> Kurulum dosyasını sil</label></div>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="1">Geri</button><button type="button" class="next" data-next="3">Kuruluma geç</button></div></section>';
-    echo '<section class="step" data-step="3"><div class="step-count">AŞAMA 3 / 4</div><h3>Dosyaların kontrolü ve aktarılması</h3><p>Güncel paket arşivi alınır, hedef dizindeki dosyalarla karşılaştırılır. Mevcut dosyalar korunur; yalnızca eksik dosyalar çıkarılır. Bu aşamada sayfayı kapatmayın.</p>';
+    echo '<section class="step" data-step="3"><div class="step-count">AŞAMA 3 / 4</div><h3>Dosyaların kontrolü ve aktarılması</h3><p>GitHub deposundaki dosya listesi incelenir. Sunucuda zaten bulunan dosyalar atlanır; yalnızca eksik dosyalar tek tek indirilir. Mevcut dosyaların üzerine yazılmaz. Bu aşamada sayfayı kapatmayın.</p>';
     echo '<div class="progress-summary" id="progressSummary"><strong id="currentProgress">Henüz başlamadı · %0</strong><span id="currentDetail">Kurulum başlatıldığında işlem durumu burada sabit olarak gösterilir.</span></div>';
     echo '<div class="stage"><span>1. ZIP arşivini indirme</span><span class="stage-percent" id="downloadPct">%0</span></div><div class="track"><div class="fill" id="downloadBar"></div></div><div class="stage"><span>2. Dosyaları hedef dizine çıkarma</span><span class="stage-percent" id="extractPct">%0</span></div><div class="track"><div class="fill" id="extractBar"></div></div><div class="stage"><span>3. Temel dosyaları doğrulama</span><span class="stage-percent" id="verifyPct">%0</span></div><div class="track"><div class="fill" id="verifyBar"></div></div>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="2" id="backToOptions">Geri</button><button id="start" type="submit">Kurulumu başlat</button></div><div class="log-head"><b>İşlem kayıtları</b><button type="button" id="copyLogs" class="secondary">Hata kayıtlarını kopyala</button></div><pre id="log">Kurulum başlatılmaya hazır.</pre></section>';
@@ -290,141 +292,153 @@ unset($_SESSION['install_key']);
 $removeInstaller = (($_POST['remove_installer'] ?? '') === 'yes');
 if (PHP_VERSION_ID < 80300) respond('ERROR:0:Drupal CMS 2.3.1 için PHP 8.3 veya üzeri gereklidir.', 500);
 if (!extension_loaded('curl')) respond('ERROR:0:Sunucuda PHP cURL uzantısı etkin değil.', 500);
-if (!class_exists('ZipArchive')) respond('ERROR:0:Sunucuda PHP ZipArchive uzantısı etkin değil.', 500);
+if (!function_exists('json_decode')) respond('ERROR:0:Sunucuda JSON desteği etkin değil.', 500);
 if (!is_writable(__DIR__)) respond('ERROR:0:Kurulum dizinine yazma izni yok.', 500);
-$archive = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'rbarut33-drupal-' . bin2hex(random_bytes(8)) . '.zip';
-$out = @fopen($archive, 'wb');
-if (!$out) respond('ERROR:0:Geçici ZIP dosyası oluşturulamadı.', 500);
+progress('DOWNLOAD', 0, 'GitHub deposundaki güncel dosya listesi alınıyor');
 
-progress('DOWNLOAD', 0, 'GitHub deposuna bağlanılıyor');
-$ch = curl_init(ARCHIVE_URL);
-curl_setopt_array($ch, [
-    CURLOPT_FILE => $out,
+$treeHandle = curl_init(TREE_URL);
+curl_setopt_array($treeHandle, [
+    CURLOPT_RETURNTRANSFER => true,
     CURLOPT_FOLLOWLOCATION => true,
     CURLOPT_MAXREDIRS => 5,
     CURLOPT_CONNECTTIMEOUT => 30,
-    CURLOPT_TIMEOUT => 0,
+    CURLOPT_TIMEOUT => 120,
     CURLOPT_FAILONERROR => true,
     CURLOPT_USERAGENT => 'RBarut33-Drupal-Installer/1.0',
-    CURLOPT_NOPROGRESS => false,
-    CURLOPT_XFERINFOFUNCTION => static function ($curl, float $downloadTotal, float $downloaded): int {
-        static $last = -1;
-        if ($downloadTotal > 0) {
-            $pct = (int)floor(($downloaded / $downloadTotal) * 100);
-            if ($pct !== $last) {
-                $last = $pct;
-                progress('DOWNLOAD', $pct, round($downloaded / 1048576, 1) . ' / ' . round($downloadTotal / 1048576, 1) . ' MB');
-            }
-            if ($downloadTotal > MAX_ARCHIVE_BYTES) return 1;
-        }
-        return 0;
-    },
+    CURLOPT_HTTPHEADER => ['Accept: application/vnd.github+json'],
 ]);
-$downloadOk = curl_exec($ch);
-$curlError = curl_error($ch);
-$httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-$downloadSize = (int)curl_getinfo($ch, CURLINFO_SIZE_DOWNLOAD);
-curl_close($ch);
-fclose($out);
+$treeBody = curl_exec($treeHandle);
+$treeError = curl_error($treeHandle);
+$treeHttp = (int) curl_getinfo($treeHandle, CURLINFO_HTTP_CODE);
+curl_close($treeHandle);
 
-if ($downloadOk !== true || $httpCode < 200 || $httpCode >= 300 || $downloadSize < 1000 || $downloadSize > MAX_ARCHIVE_BYTES) {
-    failInstall('GitHub ZIP indirilemedi. HTTP ' . $httpCode . ' / ' . $curlError, $archive);
+if (!is_string($treeBody) || $treeHttp !== 200) {
+    failInstall('GitHub dosya listesi alınamadı. HTTP ' . $treeHttp . ' / ' . $treeError);
 }
-progress('DOWNLOAD', 100, round($downloadSize / 1048576, 1) . ' MB tamamlandı');
-
-$zip = new ZipArchive();
-$opened = $zip->open($archive);
-if ($opened !== true) failInstall('İndirilen dosya geçerli bir ZIP arşivi değil.', $archive);
-
-if (!$zip->numFiles) {
-    $zip->close();
-    failInstall('ZIP arşivi boş.', $archive);
+$treeData = json_decode($treeBody, true);
+unset($treeBody);
+if (!is_array($treeData) || !isset($treeData['tree']) || !is_array($treeData['tree']) || !empty($treeData['truncated'])) {
+    failInstall('GitHub dosya listesi eksik veya okunamadı. Güvenli aktarım için işlem durduruldu.');
 }
+$files = array_values(array_filter($treeData['tree'], static fn($entry) => is_array($entry) && ($entry['type'] ?? '') === 'blob' && isset($entry['path'], $entry['size'])));
+unset($treeData);
+$totalFiles = count($files);
+if ($totalFiles === 0) failInstall('GitHub deposunda aktarılacak dosya bulunamadı.');
 
-$total = $zip->numFiles;
-$lastExtractPct = -1;
-$skippedExisting = 0;
+$processedFiles = 0;
 $addedFiles = 0;
-for ($i = 0; $i < $total; $i++) {
-    $name = $zip->getNameIndex($i);
-    if (!is_string($name) || $name === '' || str_contains($name, "\0")) {
-        $zip->close();
-        failInstall('ZIP içinde geçersiz dosya yolu bulundu.', $archive, true);
-    }
-    $name = str_replace('\\', '/', $name);
-    if (str_starts_with($name, '/') || preg_match('/^[A-Za-z]:/', $name)) {
-        $zip->close();
-        failInstall('ZIP içinde güvenli olmayan mutlak dosya yolu bulundu.', $archive, true);
-    }
-    $parts = explode('/', $name);
-    if (in_array('..', $parts, true)) {
-        $zip->close();
-        failInstall('ZIP içinde güvenli olmayan dosya yolu bulundu.', $archive, true);
-    }
+$skippedExisting = 0;
+$lastDownloadPct = -1;
 
-    // GitHub ZIP has one top-level folder: RBarut33-DropAll-main/
-    if (count($parts) < 2) continue;
-    array_shift($parts);
-    $relative = implode('/', $parts);
-    if ($relative === '') continue;
+foreach ($files as $entry) {
+    $relative = (string) $entry['path'];
+    $expectedSize = (int) $entry['size'];
+
+    if ($relative === '' || str_contains($relative, "\0") || str_starts_with($relative, '/') || str_contains($relative, '\\')) {
+        failInstall('GitHub dosya listesinde güvenli olmayan yol bulundu.');
+    }
+    $parts = explode('/', $relative);
+    if (in_array('..', $parts, true) || in_array('.', $parts, true)) {
+        failInstall('GitHub dosya listesinde güvenli olmayan yol bulundu: ' . $relative);
+    }
+    // The standalone installer must never replace itself.
+    if ($relative === 'install.php') {
+        $processedFiles++;
+        continue;
+    }
 
     $destination = TARGET_DIR . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
-    $isDirectory = str_ends_with($name, '/');
-    if (!$isDirectory && $relative === 'install.php') continue;
-    if (is_link($destination)) {
-        $zip->close();
-        failInstall('Güvenlik nedeniyle sembolik bağlantı hedefi kullanılmadı: ' . $relative, $archive);
-    }
-    if ($isDirectory) {
-        if (file_exists($destination) && !is_dir($destination)) {
-            $zip->close();
-            failInstall('Hedefte klasör yerine aynı adlı dosya bulundu: ' . $relative, $archive);
+    $parent = dirname($destination);
+    $parentPath = TARGET_DIR;
+    foreach (array_slice($parts, 0, -1) as $part) {
+        $parentPath .= DIRECTORY_SEPARATOR . $part;
+        if (is_link($parentPath)) {
+            failInstall('Güvenlik nedeniyle sembolik bağlantı içeren klasöre yazılmadı: ' . $relative);
         }
-        if (!is_dir($destination) && !@mkdir($destination, 0755, true)) {
-            $zip->close();
-            failInstall('Klasör oluşturulamadı: ' . $relative, $archive);
+        if (file_exists($parentPath) && !is_dir($parentPath)) {
+            failInstall('Dosya yolu üzerinde klasör yerine aynı adlı dosya bulundu: ' . $relative);
         }
-    } else {
-        if (file_exists($destination)) {
-            if (!is_file($destination)) {
-                $zip->close();
-                failInstall('Hedefte dosya yerine aynı adlı klasör veya farklı bir öğe bulundu: ' . $relative, $archive);
-            }
-            // Existing files are deliberately preserved. Only missing files are extracted.
-            $skippedExisting++;
-            continue;
-        }
-        $parent = dirname($destination);
-        if (!is_dir($parent) && !@mkdir($parent, 0755, true)) {
-            $zip->close();
-            failInstall('Üst klasör oluşturulamadı: ' . $relative, $archive);
-        }
-        $input = $zip->getStream($name);
-        $output = @fopen($destination, 'xb');
-        if (!$input || !$output) {
-            if (is_resource($input)) fclose($input);
-            if (is_resource($output)) fclose($output);
-            $zip->close();
-            failInstall('Dosya yazılamadı: ' . $relative, $archive, true);
-        }
-        $copied = stream_copy_to_stream($input, $output);
-        fclose($input);
-        fclose($output);
-        if ($copied === false) {
-            $zip->close();
-            failInstall('Dosya çıkarılırken hata oluştu: ' . $relative, $archive);
-        }
-        $addedFiles++;
     }
 
-    $pct = (int)floor((($i + 1) / $total) * 100);
-    if ($pct !== $lastExtractPct) {
-        $lastExtractPct = $pct;
-        progress('EXTRACT', $pct, ($i + 1) . ' / ' . $total . ' öğe');
+    if (is_link($destination)) {
+        failInstall('Güvenlik nedeniyle sembolik bağlantının üzerine yazılmadı: ' . $relative);
+    }
+    if (file_exists($destination)) {
+        if (!is_file($destination)) {
+            failInstall('Dosya yerine aynı adlı klasör veya farklı bir öğe bulundu: ' . $relative);
+        }
+        // Existing files are preserved even if they differ from the repository version.
+        $skippedExisting++;
+    } else {
+        if (!is_dir($parent) && !@mkdir($parent, 0755, true)) {
+            failInstall('Eksik dosya için klasör oluşturulamadı: ' . $relative);
+        }
+        $tempFile = tempnam(sys_get_temp_dir(), 'rbarut33-missing-');
+        if ($tempFile === false) failInstall('Eksik dosya için geçici indirme dosyası oluşturulamadı: ' . $relative);
+        $tempHandle = @fopen($tempFile, 'wb');
+        if (!$tempHandle) {
+            @unlink($tempFile);
+            failInstall('Geçici indirme dosyası açılamadı: ' . $relative);
+        }
+
+        $encodedPath = implode('/', array_map('rawurlencode', $parts));
+        $fileUrl = RAW_BASE_URL . $encodedPath;
+        $fileCurl = curl_init($fileUrl);
+        curl_setopt_array($fileCurl, [
+            CURLOPT_FILE => $tempHandle,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_MAXREDIRS => 5,
+            CURLOPT_CONNECTTIMEOUT => 30,
+            CURLOPT_TIMEOUT => 0,
+            CURLOPT_FAILONERROR => true,
+            CURLOPT_USERAGENT => 'RBarut33-Drupal-Installer/1.0',
+        ]);
+        $fileOk = curl_exec($fileCurl);
+        $fileError = curl_error($fileCurl);
+        $fileHttp = (int) curl_getinfo($fileCurl, CURLINFO_HTTP_CODE);
+        curl_close($fileCurl);
+        fclose($tempHandle);
+
+        clearstatcache(true, $tempFile);
+        $actualSize = is_file($tempFile) ? (int) filesize($tempFile) : -1;
+        if ($fileOk !== true || $fileHttp !== 200 || $actualSize !== $expectedSize) {
+            @unlink($tempFile);
+            failInstall('Eksik dosya indirilemedi veya boyut doğrulaması başarısız: ' . $relative . ' (HTTP ' . $fileHttp . ', beklenen ' . $expectedSize . ' bayt, gelen ' . $actualSize . ') ' . $fileError);
+        }
+
+        // Exclusive creation prevents overwriting a file created during the download.
+        $targetHandle = @fopen($destination, 'xb');
+        if (!$targetHandle) {
+            @unlink($tempFile);
+            if (is_file($destination)) {
+                $skippedExisting++;
+            } else {
+                failInstall('Eksik dosya hedefe yazılamadı: ' . $relative);
+            }
+        } else {
+            $sourceHandle = @fopen($tempFile, 'rb');
+            $copied = $sourceHandle ? stream_copy_to_stream($sourceHandle, $targetHandle) : false;
+            if (is_resource($sourceHandle)) fclose($sourceHandle);
+            fclose($targetHandle);
+            @unlink($tempFile);
+            if ($copied === false || $copied !== $expectedSize) {
+                @unlink($destination);
+                failInstall('Eksik dosya hedefe eksiksiz yazılamadı: ' . $relative);
+            }
+            @chmod($destination, (($entry['mode'] ?? '') === '100755') ? 0755 : 0644);
+            $addedFiles++;
+        }
+    }
+
+    $processedFiles++;
+    $pct = (int) floor(($processedFiles / $totalFiles) * 100);
+    if ($pct !== $lastDownloadPct) {
+        $lastDownloadPct = $pct;
+        progress('DOWNLOAD', $pct, $processedFiles . ' / ' . $totalFiles . ' dosya kontrol edildi; ' . $addedFiles . ' eksik dosya eklendi');
     }
 }
-$zip->close();
-@unlink($archive);
+
+progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedFiles . ' — mevcut olduğu için korunan: ' . $skippedExisting);
 
 $required = [
     'composer.json',
@@ -442,7 +456,7 @@ foreach ($required as $index => $file) {
     progress('VERIFY', (int)floor((($index + 1) / count($required)) * 100), ($index + 1) . ' / ' . count($required) . ' temel dosya doğrulandı');
 }
 
-progress('EXTRACT', 100, 'Kontrol tamamlandı. Yeni eklenen dosya: ' . $addedFiles . ' — mevcut olduğu için korunan dosya: ' . $skippedExisting);
+progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedFiles . ' — mevcut olduğu için korunan: ' . $skippedExisting);
 
 // Geçici erişim yapılandırması install.php ile aynı hedef dizine gizli dosya olarak yazılır.
 $accessHash = hash('sha256', $installKey);
