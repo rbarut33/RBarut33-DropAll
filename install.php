@@ -82,7 +82,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<label style="display:block;margin:8px 0 16px"><input type="checkbox" name="remove_installer" value="yes" checked> Kurulum tamamlanınca install.php dosyasını otomatik sil</label>';
     echo '<div class="stage">İndirme</div><div class="track"><div class="fill" id="downloadBar"></div></div><div class="stage">Dosyaları çıkarma</div><div class="track"><div class="fill" id="extractBar"></div></div><div class="stage">Son kontrol</div><div class="track"><div class="fill" id="verifyBar"></div></div>';
     echo '<button id="start" type="submit">Kurulumu başlat</button></form>';
-    echo '<pre id="log">Kurulum başlatılmaya hazır.</pre><script>
+    echo '<pre id="log">Kurulum başlatılmaya hazır.</pre>';
+    echo '<p><strong>Kaynak:</strong> <a href="https://rbarut33.wordpress.com/?p=4043" target="_blank" rel="noopener noreferrer">RBarut33</a></p>';
+    echo '<script>
     const form=document.getElementById("installer"),log=document.getElementById("log"),btn=document.getElementById("start");
     const bars={DOWNLOAD:document.getElementById("downloadBar"),EXTRACT:document.getElementById("extractBar"),VERIFY:document.getElementById("verifyBar")};
     function addLine(s){log.textContent+=s+"\\n";log.scrollTop=log.scrollHeight;}
