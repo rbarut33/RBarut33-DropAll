@@ -1889,6 +1889,13 @@ function install_finished(&$install_state): void {
   \Drupal::state()->set('install_time', \Drupal::time()->getRequestTime());
   \Drupal::state()->delete('install_session_token');
   \Drupal::request()->getSession()->remove('install_session_token');
+
+  // RBarut33: Remove temporary access protection only after Drupal has
+  // completed every installation task, including creation of the site account.
+  $temporary_access_file = dirname(\Drupal::root()) . '/.rbarut33-access.php';
+  if (is_file($temporary_access_file)) {
+    @unlink($temporary_access_file);
+  }
 }
 
 /**
