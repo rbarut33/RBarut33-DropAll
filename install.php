@@ -7,7 +7,6 @@ declare(strict_types=1);
  * No Composer, Git, SSH, PHP CLI or proc_open is used.
  */
 
-const INSTALL_PASSWORD_SHA256 = '8a7f7c5b5f27c267af2b989bb7b339080a18a9d9166aeab4b8564b20c58a65b1';
 const ARCHIVE_URL = 'https://github.com/rbarut33/RBarut33-DropAll/archive/refs/heads/main.zip';
 const TARGET_DIR = __DIR__;
 const MAX_ARCHIVE_BYTES = 1024 * 1024 * 1024; // 1 GiB safety limit
@@ -56,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<h2>Drupal CMS 2.3.1 kurulumu</h2><p>GitHub deposundaki hazır dosyalar ZIP içindeki üst klasör atlanarak doğrudan bu dizine çıkarılacaktır.</p>';
     echo '<p>Kurulum Composer, Git, SSH, PHP CLI veya proc_open kullanmaz. Sunucuda PHP 8.3+, cURL ve ZipArchive gerekir.</p>';
     echo '<p><b>Önemli:</b> Dizin içinde Drupal dosyaları veya aynı adlı dosyalar varsa işlem durur; mevcut dosyalar korunur.</p>';
-    echo '<form id="installer"><input type="hidden" name="csrf" value="' . $csrf . '"><label>Tek kullanımlık kurulum parolası</label><input type="password" name="password" required autocomplete="off"><button id="start" type="submit">Kurulumu başlat</button></form>';
+    echo '<form id="installer"><input type="hidden" name="csrf" value="' . $csrf . '"><button id="start" type="submit">Kurulumu başlat</button></form>';
     echo '<pre id="log">Kurulum başlatılmaya hazır.</pre><script>
     const form=document.getElementById("installer"),log=document.getElementById("log"),btn=document.getElementById("start");
     form.addEventListener("submit",async e=>{e.preventDefault();btn.disabled=true;log.textContent="Bağlantı kuruluyor…\\n";
@@ -84,14 +83,10 @@ header('Cache-Control: no-cache, no-store, must-revalidate');
 header('X-Accel-Buffering: no');
 
 $csrf = (string)($_POST['csrf'] ?? '');
-$password = (string)($_POST['password'] ?? '');
 if (empty($_SESSION['install_csrf']) || !hash_equals($_SESSION['install_csrf'], $csrf)) {
     respond('ERROR:0:Oturum doğrulanamadı. Sayfayı yenileyip tekrar deneyin.', 403);
 }
 unset($_SESSION['install_csrf']);
-if (!hash_equals(INSTALL_PASSWORD_SHA256, hash('sha256', $password))) {
-    respond('ERROR:0:Kurulum parolası hatalı.', 403);
-}
 if (PHP_VERSION_ID < 80300) respond('ERROR:0:Drupal CMS 2.3.1 için PHP 8.3 veya üzeri gereklidir.', 500);
 if (!extension_loaded('curl')) respond('ERROR:0:Sunucuda PHP cURL uzantısı etkin değil.', 500);
 if (!class_exists('ZipArchive')) respond('ERROR:0:Sunucuda PHP ZipArchive uzantısı etkin değil.', 500);
