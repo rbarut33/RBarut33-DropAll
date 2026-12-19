@@ -241,6 +241,10 @@ $installKey = (string)($_SESSION['install_key'] ?? '');
 if ($installKey === '' || !preg_match('/^[a-f0-9]{64}$/', $installKey)) {
     respond('ERROR:0:Kurulum erişim anahtarı oturumda bulunamadı. Sayfayı yenileyip yeniden deneyin.', 403);
 }
+$verifiedKey = trim((string)($_POST['verify_key'] ?? ''));
+if ($verifiedKey === '' || !hash_equals($installKey, $verifiedKey)) {
+    respond('ERROR:0:Kurulum başlatılmadı. Erişim kodunu kopyalayıp doğrulama alanına yapıştırarak kopyaladığınızı doğrulayın.', 403);
+}
 $preflight = runPreflight();
 if (!$preflight['ok']) {
     $failed = [];
