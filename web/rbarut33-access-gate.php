@@ -74,6 +74,7 @@ if (!hash_equals($expected_access_cookie, $provided_access_cookie)) {
   echo '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RBarut33 | Kurulum erişimi</title></head>';
   echo '<body style="font-family:Georgia,serif;max-width:560px;margin:12vh auto;padding:24px;background:#FAF3E0;color:#29231f">';
   echo '<h2 style="color:#800020">Kurulum erişim anahtarı</h2><p>Drupal kurulumu tamamlanana kadar devam etmek için kurulum aracının oluşturduğu anahtarı girin. Kurulum tamamlandığında bu doğrulama otomatik olarak kaldırılır.</p>';
+  echo '<p><strong>Erişim anahtarınızı unuttuysanız:</strong> Anahtar kurtarma adımları için <a href="https://rbarut33.wordpress.com/2026/12/19/drupal-cms-2-3-1-tek-arsiv-kok-dizin-kurulum/" target="_blank" rel="noopener">kurulum rehberini açın</a>. Rehberdeki bağımsız <code>install.php</code> dosyasını yeniden indirip bu sitenin <code>web</code> klasörüne yükleyin ve tarayıcıdan <code>/install.php</code> adresini açın. Dosya mevcut erişim anahtarını kurtarma ekranında gösterecektir; Drupal paketi yeniden indirilmez veya yeniden kurulmaz.</p>';
   if ($safe_error !== '') {
     echo '<p role="alert" style="color:#a00000;font-weight:bold">' . $safe_error . '</p>';
   }
