@@ -23,16 +23,15 @@ jobs:
           php-version: '8.3'
       - name: Validate installer PHP syntax
         run: php -l install.php
-      - name: Build standalone installer ZIP
-        run: zip -j -q install.zip install.php
       - name: Publish installer assets
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           if gh release view v1 >/dev/null 2>&1; then
-            gh release upload v1 install.php install.zip --clobber
+            gh release delete-asset v1 install.zip --yes || true
+            gh release upload v1 install.php --clobber
           else
-            gh release create v1 install.php install.zip \
+            gh release create v1 install.php \
               --title "Kurulum Aracı v1" \
               --notes "RBarut33-DropAll bağımsız PHP kurulum aracı."
           fi
