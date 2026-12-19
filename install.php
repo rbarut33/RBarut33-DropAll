@@ -165,7 +165,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '</section>';
     echo '<section class="step" data-step="2"><div class="step-count">AŞAMA 2 / 4</div><h3>Kurulum erişim anahtarı</h3><p>Bu anahtar, Drupal kurulum sihirbazına erişimi korur. Veritabanı ve yönetici hesabı dâhil Drupal kurulumu tamamlandığında koruma otomatik kaldırılır.</p>';
     echo '<label for="generated_key">Kurulum anahtarı</label><div class="key-row"><input class="key-field" id="generated_key" type="text" value="' . $generatedKey . '" readonly><button type="button" id="copyKey" class="green">Kopyala</button></div>';
-    echo '<label for="verify_key">Doğrulamak için buraya yapıştır</label><div class="key-row"><input id="verify_key" type="text" autocomplete="off" spellcheck="false" placeholder="Kopyaladığınız anahtarı buraya yapıştırın"><button type="button" id="pasteKey" class="secondary">Yapıştır</button></div><p id="keyVerifyMessage" role="status" style="color:#a00000;font-weight:bold">Kurulum henüz doğrulanmadı. Önce anahtarı kopyalayıp doğrulama alanına yapıştırın.</p><small>Anahtarın kopyalandığını doğrulamak için doğrulama alanına yapıştırmanız gerekir. Kurulum tamamlandığında geçici erişim koruması ve anahtar dosyası otomatik kaldırılır. Anahtar dosyası <code>install.php</code> ile aynı dizinde <code>.rbarut33-access.php</code> adıyla saklanır; dosya yöneticisinde gizli dosyaları göster seçeneğini açmanız gerekebilir. Bu dosyayı elle düzenlemeyin.</small>';
+    echo '<label for="verify_key">Doğrulamak için buraya yapıştır</label><div class="key-row"><input id="verify_key" type="text" autocomplete="off" spellcheck="false" placeholder="Kopyaladığınız anahtarı buraya yapıştırın"><button type="button" id="pasteKey" class="secondary">Yapıştır</button></div><p id="keyVerifyMessage" role="status" style="color:#a00000;font-weight:bold">Kurulum henüz doğrulanmadı. Önce anahtarı kopyalayıp doğrulama alanına yapıştırın.</p><div class="panel"><b>Önemli: Geçici erişim dosyası hakkında</b><p>Gizli erişim dosyası şu anda henüz oluşturulmuş değildir. Kurulum dosyaları başarıyla aktarıldığında otomatik olarak oluşturulur ve <code>install.php</code> ile aynı klasöre <code>.rbarut33-access.php</code> adıyla kaydedilir. Dosya adının başındaki nokta nedeniyle gizli dosya olarak görünür. Kurulum tamamlandıktan sonra Drupal’ın kurulum sihirbazı bu dosyayı otomatik siler.</p><p>Dosya yöneticinizde gizli dosyaları göster seçeneği açık olsa bile dosyayı kurulum tamamlanmadan önce göremezsiniz; çünkü henüz oluşturulmamıştır. Kurulumdan sonra görünmüyorsa klasör görünümünü yenileyin ve doğru klasörde olduğunuzu kontrol edin. Dosyayı açmanız veya elle düzenlemeniz gerekmez.</p></div><small>Anahtarın kopyalandığını doğrulamak için doğrulama alanına yapıştırmanız gerekir.</small>';
     echo '<div class="panel"><b>Mevcut dosyalar</b><label><input type="radio" name="overwrite" value="no" checked> Koru</label><label><input type="radio" name="overwrite" value="yes"> Üzerine yaz</label>';
     echo '<label><input type="checkbox" name="remove_installer" value="yes" checked> Kurulum dosyasını sil</label></div>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="1">Geri</button><button type="button" class="next" data-next="3">Kuruluma geç</button></div></section>';
@@ -173,7 +173,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<div class="progress-summary" id="progressSummary"><strong id="currentProgress">Henüz başlamadı · %0</strong><span id="currentDetail">Kurulum başlatıldığında işlem durumu burada sabit olarak gösterilir.</span></div>';
     echo '<div class="stage"><span>1. ZIP arşivini indirme</span><span class="stage-percent" id="downloadPct">%0</span></div><div class="track"><div class="fill" id="downloadBar"></div></div><div class="stage"><span>2. Dosyaları hedef dizine çıkarma</span><span class="stage-percent" id="extractPct">%0</span></div><div class="track"><div class="fill" id="extractBar"></div></div><div class="stage"><span>3. Temel dosyaları doğrulama</span><span class="stage-percent" id="verifyPct">%0</span></div><div class="track"><div class="fill" id="verifyBar"></div></div>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="2" id="backToOptions">Geri</button><button id="start" type="submit">Kurulumu başlat</button></div><div class="log-head"><b>İşlem kayıtları</b><button type="button" id="copyLogs" class="secondary">Hata kayıtlarını kopyala</button></div><pre id="log">Kurulum başlatılmaya hazır.</pre></section>';
-    echo '<section class="step" data-step="4"><div class="step-count">AŞAMA 4 / 4</div><h3 style="color:#006400">Kurulum tamamlandı</h3><p>Drupal dosyaları hedef dizine aktarıldı ve site erişim anahtarı kaydedildi. Şimdi ana sayfaya yönlendiriliyorsunuz.</p><button type="button" id="goSite">Siteye geç</button></section>';
+    echo '<section class="step" data-step="4"><div class="step-count">AŞAMA 4 / 4</div><h3 style="color:#006400">Kurulum tamamlandı</h3><p>Drupal dosyaları hedef dizine aktarıldı. Geçici erişim dosyası <code>.rbarut33-access.php</code>, <code>install.php</code> dosyasının bulunduğu klasöre kaydedildi. Dosya adının başındaki nokta nedeniyle gizlidir. Drupal kurulum sihirbazındaki veritabanı ve yönetici hesabı işlemleri tamamlandığında bu dosya otomatik olarak silinir; elle açmanız veya silmeniz gerekmez.</p><p>Dosyayı kontrol etmek isterseniz, Drupal kurulumu tamamlanmadan önce hosting dosya yöneticisinde gizli dosyaları göster seçeneğini açıp <code>install.php</code> ile aynı klasörü yenileyin. Şimdi site kurulum ekranına yönlendiriliyorsunuz.</p><button type="button" id="goSite">Siteye geç</button></section>';
     echo '</form>';
     echo '<script>
     const form=document.getElementById("installer"),log=document.getElementById("log"),btn=document.getElementById("start");
@@ -408,7 +408,7 @@ foreach ($required as $index => $file) {
 
 progress('EXTRACT', 100, 'Arşiv kapatıldı; dosyalar diske yazıldı ve kontrol edildi');
 
-// Erişim anahtarının kendisi depoda tutulmaz; yalnızca SHA-256 özeti web kökünün bir üst dizinine yazılır.
+// Geçici erişim yapılandırması install.php ile aynı hedef dizine gizli dosya olarak yazılır.
 $accessHash = hash('sha256', $installKey);
 $accessConfig = TARGET_DIR . DIRECTORY_SEPARATOR . '.rbarut33-access.php';
 $safeKey = var_export($installKey, true);
@@ -417,6 +417,10 @@ if (@file_put_contents($accessConfig, $configContent, LOCK_EX) === false) {
     failInstall('Erişim anahtarı yapılandırması kaydedilemedi. Dizin yazma izinlerini kontrol edin.');
 }
 @chmod($accessConfig, 0600);
+clearstatcache(true, $accessConfig);
+if (!is_file($accessConfig) || !is_readable($accessConfig)) {
+    failInstall('Geçici erişim dosyası oluşturuldu ancak doğrulanamadı: ' . $accessConfig);
+}
 $selfDeleted = $removeInstaller ? @unlink(__FILE__) : false;
 progress('DONE', 100, 'Drupal CMS 2.3.1 dosyaları doğrudan hedef dizine kuruldu.');
 respond('SUCCESS:100:Kurulum tamamlandı. Alan adının belge kökünü ' . TARGET_DIR . '/web klasörüne yönlendirin. Kurulum dosyasının otomatik silinmesi: ' . ($removeInstaller ? ($selfDeleted ? 'başarılı' : 'başarısız; install.php dosyasını elle silin.') : 'kullanıcı tercihine göre dosya bırakıldı'));
