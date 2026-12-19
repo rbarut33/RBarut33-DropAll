@@ -8,6 +8,8 @@
  * See COPYRIGHT.txt and LICENSE.txt files in the "core" directory.
  */
 
+use Drupal\\Core\\DrupalKernel;
+
 // RBarut33: Require the installer-generated access key before bootstrapping Drupal.
 if (session_status() !== PHP_SESSION_ACTIVE) {
   session_start();
