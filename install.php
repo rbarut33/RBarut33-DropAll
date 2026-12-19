@@ -108,37 +108,24 @@ function runPreflight(): array {
     return ['ok' => $ok, 'checks' => $checks];
 }
 
+function readOwnerRecoveryCode(): string {
+    $file = TARGET_DIR . DIRECTORY_SEPARATOR . 'rbarut33-recovery.php';
+    if (!is_file($file) || !is_readable($file)) return '';
+    if (!defined('RBARUT33_RECOVERY_ACCESS')) define('RBARUT33_RECOVERY_ACCESS', true);
+    $code = require $file;
+    return is_string($code) ? trim($code) : '';
+}
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    // Existing temporary access configuration enables safe repair mode.
-    $recoveryCandidates = [
-        TARGET_DIR . DIRECTORY_SEPARATOR . '.rbarut33-access.php',
-        dirname(TARGET_DIR) . DIRECTORY_SEPARATOR . '.rbarut33-access.php',
-    ];
-    $recoveryFile = '';
-    foreach (array_unique($recoveryCandidates) as $candidate) {
-        if (is_file($candidate) && is_readable($candidate)) {
-            $recoveryFile = $candidate;
-            break;
-        }
-    }
-    if ($recoveryFile !== '') {
-        $savedAccess = require $recoveryFile;
-        $savedKey = is_array($savedAccess) ? (string)($savedAccess['key'] ?? '') : '';
-        $savedHash = is_array($savedAccess) ? (string)($savedAccess['hash'] ?? '') : '';
-        if (!preg_match('/^[a-f0-9]{64}$/', $savedKey)
-            || !preg_match('/^[a-f0-9]{64}$/', $savedHash)
-            || !hash_equals($savedHash, hash('sha256', $savedKey))) {
-            http_response_code(500);
-            exit('Geçici erişim dosyası bulundu ancak içeriği doğrulanamadı. Dosyayı silmeyin veya düzenlemeyin.');
-        }
-        $_SESSION['install_key'] = $savedKey;
-        $_SESSION['repair_mode'] = true;
-    } else {
-        $hasExistingDrupal = is_file(TARGET_DIR . DIRECTORY_SEPARATOR . 'composer.json')
-            || is_file(TARGET_DIR . DIRECTORY_SEPARATOR . 'web' . DIRECTORY_SEPARATOR . 'index.php')
-            || is_dir(TARGET_DIR . DIRECTORY_SEPARATOR . 'web' . DIRECTORY_SEPARATOR . 'core');
-        $_SESSION['repair_mode'] = $hasExistingDrupal;
-    }
+    $accessConfigExists = is_file(TARGET_DIR . DIRECTORY_SEPARATOR . '.rbarut33-access.php')
+        || is_file(dirname(TARGET_DIR) . DIRECTORY_SEPARATOR . '.rbarut33-access.php');
+    $hasExistingDrupal = is_file(TARGET_DIR . DIRECTORY_SEPARATOR . 'composer.json')
+        || is_file(TARGET_DIR . DIRECTORY_SEPARATOR . 'web' . DIRECTORY_SEPARATOR . 'index.php')
+        || is_dir(TARGET_DIR . DIRECTORY_SEPARATOR . 'web' . DIRECTORY_SEPARATOR . 'core')
+        || $accessConfigExists;
+    $_SESSION['repair_mode'] = $hasExistingDrupal;
+    $_SESSION['recovery_required'] = $hasExistingDrupal;
+    $_SESSION['recovery_file_ready'] = is_file(TARGET_DIR . DIRECTORY_SEPARATOR . 'rbarut33-recovery.php');
     $preflight = runPreflight();
     if ($preflight['ok'] && empty($_SESSION['install_key'])) {
         $_SESSION['install_key'] = bin2hex(random_bytes(32));
@@ -207,8 +194,13 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     }
     echo '</section>';
     echo '<section class="step" data-step="2"><div class="step-count">AŞAMA 2 / 4</div><h3>Kurulum erişim anahtarı</h3><p>Bu anahtar, Drupal kurulum sihirbazına erişimi korur. Veritabanı ve yönetici hesabı dâhil Drupal kurulumu tamamlandığında koruma otomatik kaldırılır.</p>';
-    echo '<label for="generated_key">Kurulum anahtarı</label><div class="key-row"><input class="key-field" id="generated_key" type="text" value="' . $generatedKey . '" readonly><button type="button" id="copyKey" class="green">Kopyala</button></div>';
-    echo '<label for="verify_key">Doğrulamak için buraya yapıştır</label><div class="key-row"><input id="verify_key" type="text" autocomplete="off" spellcheck="false" placeholder="Kopyaladığınız anahtarı buraya yapıştırın"><button type="button" id="pasteKey" class="secondary">Yapıştır</button></div><p id="keyVerifyMessage" role="status" style="color:#a00000;font-weight:bold">Kurulum henüz doğrulanmadı. Önce anahtarı kopyalayıp doğrulama alanına yapıştırın.</p><div class="panel"><b>Önemli: Geçici erişim dosyası hakkında</b><p>Gizli erişim dosyası şu anda henüz oluşturulmuş değildir. Kurulum dosyaları başarıyla aktarıldığında otomatik olarak oluşturulur ve <code>install.php</code> ile aynı klasöre <code>.rbarut33-access.php</code> adıyla kaydedilir. Dosya adının başındaki nokta nedeniyle gizli dosya olarak görünür. Kurulum tamamlandıktan sonra Drupal’ın kurulum sihirbazı bu dosyayı otomatik siler.</p><p>Dosya yöneticinizde gizli dosyaları göster seçeneği açık olsa bile dosyayı kurulum tamamlanmadan önce göremezsiniz; çünkü henüz oluşturulmamıştır. Kurulumdan sonra görünmüyorsa klasör görünümünü yenileyin ve doğru klasörde olduğunuzu kontrol edin. Dosyayı açmanız veya elle düzenlemeniz gerekmez.</p></div><small>Anahtarın kopyalandığını doğrulamak için doğrulama alanına yapıştırmanız gerekir.</small>';
+    if (!empty($_SESSION['recovery_required'])) {
+        echo '<div class="panel"><b>Mevcut site için sahiplik doğrulaması</b><p>Hosting dosya yöneticisinde proje ana dizininde <code>rbarut33-recovery.php</code> dosyasını oluşturun ve makaledeki PHP şablonunu kullanarak kendi kurtarma kodunuzu belirleyin. Ardından burada aynı kodu girin. Dosyanın içeriği ziyaretçilere gösterilmez; dosya doğrudan açıldığında erişim reddedilir.</p>';
+        if (empty($_SESSION['recovery_file_ready'])) echo '<p style="color:#a00000;font-weight:bold">Kurtarma dosyası henüz bulunamadı. Dosyayı oluşturup sayfayı yenileyin.</p>';
+        echo '<label for="recovery_code">Site sahibinin kurtarma kodu</label><input id="recovery_code" name="recovery_code" type="password" autocomplete="off" required placeholder="PHP dosyasına yazdığınız kurtarma kodu"></div>';
+    }
+    echo '<label for="generated_key">Yeni kurulum erişim anahtarı</label><div class="key-row"><input class="key-field" id="generated_key" type="text" value="' . $generatedKey . '" readonly><button type="button" id="copyKey" class="green">Kopyala</button></div>';
+    echo '<label for="verify_key">Doğrulamak için buraya yapıştır</label><div class="key-row"><input id="verify_key" name="verify_key" type="text" autocomplete="off" spellcheck="false" placeholder="Kopyaladığınız anahtarı buraya yapıştırın"><button type="button" id="pasteKey" class="secondary">Yapıştır</button></div><p id="keyVerifyMessage" role="status" style="color:#a00000;font-weight:bold">Kurulum henüz doğrulanmadı. Önce anahtarı kopyalayıp doğrulama alanına yapıştırın.</p><div class="panel"><b>Önemli: Geçici erişim dosyası hakkında</b><p>Gizli erişim dosyası şu anda henüz oluşturulmuş değildir. Kurulum dosyaları başarıyla aktarıldığında otomatik olarak oluşturulur ve <code>install.php</code> ile aynı klasöre <code>.rbarut33-access.php</code> adıyla kaydedilir. Dosya adının başındaki nokta nedeniyle gizli dosya olarak görünür. Kurulum tamamlandıktan sonra Drupal’ın kurulum sihirbazı bu dosyayı otomatik siler.</p><p>Dosya yöneticinizde gizli dosyaları göster seçeneği açık olsa bile dosyayı kurulum tamamlanmadan önce göremezsiniz; çünkü henüz oluşturulmamıştır. Kurulumdan sonra görünmüyorsa klasör görünümünü yenileyin ve doğru klasörde olduğunuzu kontrol edin. Dosyayı açmanız veya elle düzenlemeniz gerekmez.</p></div><small>Anahtarın kopyalandığını doğrulamak için doğrulama alanına yapıştırmanız gerekir.</small>';
     echo '<div class="panel"><b>Mevcut dosyalar</b><p>Mevcut dosyalar korunur. Yalnızca eksik dosyalar aktarılır; üzerine yazma seçeneği bulunmaz.</p>';
     echo '<label><input type="checkbox" name="remove_installer" value="yes" checked> Kurulum dosyasını sil</label></div>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="1">Geri</button><button type="button" class="next" data-next="3">Kuruluma geç</button></div></section>';
@@ -289,6 +281,13 @@ $installKey = (string)($_SESSION['install_key'] ?? '');
 if ($installKey === '' || !preg_match('/^[a-f0-9]{64}$/', $installKey)) {
     respond('ERROR:0:Kurulum erişim anahtarı oturumda bulunamadı. Sayfayı yenileyip yeniden deneyin.', 403);
 }
+if (!empty($_SESSION['recovery_required'])) {
+    $ownerCode = readOwnerRecoveryCode();
+    $submittedRecoveryCode = trim((string)($_POST['recovery_code'] ?? ''));
+    if ($ownerCode === '' || $submittedRecoveryCode === '' || !hash_equals($ownerCode, $submittedRecoveryCode)) {
+        respond('ERROR:0:Site sahipliği doğrulanamadı. rbarut33-recovery.php dosyasındaki kurtarma kodunu kontrol edin.', 403);
+    }
+}
 $verifiedKey = trim((string)($_POST['verify_key'] ?? ''));
 if ($verifiedKey === '' || !hash_equals($installKey, $verifiedKey)) {
     respond('ERROR:0:Kurulum başlatılmadı. Erişim kodunu kopyalayıp doğrulama alanına yapıştırarak kopyaladığınızı doğrulayın.', 403);
@@ -302,6 +301,8 @@ if (!$preflight['ok']) {
 $repairMode = !empty($_SESSION['repair_mode']);
 unset($_SESSION['install_key']);
 unset($_SESSION['repair_mode']);
+unset($_SESSION['recovery_required']);
+unset($_SESSION['recovery_file_ready']);
 $removeInstaller = (($_POST['remove_installer'] ?? '') === 'yes');
 if (PHP_VERSION_ID < 80300) respond('ERROR:0:Drupal CMS 2.3.1 için PHP 8.3 veya üzeri gereklidir.', 500);
 if (!extension_loaded('curl')) respond('ERROR:0:Sunucuda PHP cURL uzantısı etkin değil.', 500);
