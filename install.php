@@ -131,10 +131,16 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     button:disabled{opacity:.55;cursor:wait}
     .check-list{padding-left:22px;margin:12px 0}
     .check-list li{margin:7px 0}
-    .stage{margin:15px 0 6px;font-weight:700;color:#006400}
+    .progress-summary{position:sticky;top:0;z-index:5;background:#fffaf0;border:1px solid #e8c98a;border-radius:9px;padding:10px 12px;margin:12px 0}
+    .progress-summary strong{display:block;color:#800020;font-size:15px}
+    .progress-summary span{font-size:13px;color:#51483f}
+    .stage{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:15px 0 6px;font-weight:700;color:#006400}
+    .stage-percent{flex:none;color:#800020;font-variant-numeric:tabular-nums}
     .track{height:10px;background:#e8c98a;border-radius:20px;overflow:hidden}
     .fill{height:100%;width:0;background:#006400;transition:width .15s}
-    pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#fffaf0;border:1px solid #e8c98a;padding:12px;border-radius:7px;min-height:80px;max-height:220px;overflow:auto;font-size:12px}
+    .log-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:14px}
+    .log-head button{width:auto;min-height:38px;margin:6px 0;padding:8px 12px;font-size:13px}
+    pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#fffaf0;border:1px solid #e8c98a;padding:12px;border-radius:7px;min-height:80px;height:150px;max-height:150px;overflow-y:auto;overflow-x:hidden;font-size:12px;margin-top:6px;overscroll-behavior:contain}
     small{color:#555}
     .key-field{font-family:monospace;font-weight:bold;letter-spacing:.5px}
     @media(max-width:520px){body{width:100%;margin:0;padding:16px 12px}.panel{padding:12px}.actions{gap:8px}.actions button{padding:10px 7px;font-size:14px}}
@@ -159,19 +165,27 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<label><input type="checkbox" name="remove_installer" value="yes" checked> Kurulum dosyasını sil</label></div>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="1">Geri</button><button type="button" class="next" data-next="3">Kuruluma geç</button></div></section>';
     echo '<section class="step" data-step="3"><div class="step-count">AŞAMA 3 / 4</div><h3>Dosyaların aktarılması</h3><p>İndirme, dosyaları çıkarma ve temel dosya doğrulama işlemleri sırayla yürütülür. Bu aşamada sayfayı kapatmayın.</p>';
-    echo '<div class="stage">1. ZIP arşivini indirme</div><div class="track"><div class="fill" id="downloadBar"></div></div><div class="stage">2. Dosyaları hedef dizine çıkarma</div><div class="track"><div class="fill" id="extractBar"></div></div><div class="stage">3. Temel dosyaları doğrulama</div><div class="track"><div class="fill" id="verifyBar"></div></div>';
-    echo '<div class="actions"><button type="button" class="secondary back" data-back="2" id="backToOptions">Geri</button><button id="start" type="submit">Kurulumu başlat</button></div><pre id="log">Kurulum başlatılmaya hazır.</pre></section>';
+    echo '<div class="progress-summary" id="progressSummary"><strong id="currentProgress">Henüz başlamadı · %0</strong><span id="currentDetail">Kurulum başlatıldığında işlem durumu burada sabit olarak gösterilir.</span></div>';
+    echo '<div class="stage"><span>1. ZIP arşivini indirme</span><span class="stage-percent" id="downloadPct">%0</span></div><div class="track"><div class="fill" id="downloadBar"></div></div><div class="stage"><span>2. Dosyaları hedef dizine çıkarma</span><span class="stage-percent" id="extractPct">%0</span></div><div class="track"><div class="fill" id="extractBar"></div></div><div class="stage"><span>3. Temel dosyaları doğrulama</span><span class="stage-percent" id="verifyPct">%0</span></div><div class="track"><div class="fill" id="verifyBar"></div></div>';
+    echo '<div class="actions"><button type="button" class="secondary back" data-back="2" id="backToOptions">Geri</button><button id="start" type="submit">Kurulumu başlat</button></div><div class="log-head"><b>İşlem kayıtları</b><button type="button" id="copyLogs" class="secondary">Hata kayıtlarını kopyala</button></div><pre id="log">Kurulum başlatılmaya hazır.</pre></section>';
     echo '<section class="step" data-step="4"><div class="step-count">AŞAMA 4 / 4</div><h3 style="color:#006400">Kurulum tamamlandı</h3><p>Drupal dosyaları hedef dizine aktarıldı ve site erişim anahtarı kaydedildi. Şimdi ana sayfaya yönlendiriliyorsunuz.</p><button type="button" id="goSite">Siteye geç</button></section>';
     echo '</form>';
     echo '<script>
     const form=document.getElementById("installer"),log=document.getElementById("log"),btn=document.getElementById("start");
     const steps=[...document.querySelectorAll(".step")];
     const bars={DOWNLOAD:document.getElementById("downloadBar"),EXTRACT:document.getElementById("extractBar"),VERIFY:document.getElementById("verifyBar")};
+    const pctLabels={DOWNLOAD:document.getElementById("downloadPct"),EXTRACT:document.getElementById("extractPct"),VERIFY:document.getElementById("verifyPct")};
+    const progressTitle=document.getElementById("currentProgress"),progressDetail=document.getElementById("currentDetail");
+    const stageNames={DOWNLOAD:"ZIP arşivi indiriliyor",EXTRACT:"Dosyalar çıkarılıyor",VERIFY:"Temel dosyalar doğrulanıyor",DONE:"Kurulum tamamlandı"};
+    function updateProgress(stage,pct,detail){const value=Math.max(0,Math.min(100,pct));if(bars[stage]){bars[stage].style.width=value+"%";pctLabels[stage].textContent=value+"%";}if(progressTitle)progressTitle.textContent=(stageNames[stage]||stage)+" · %"+value;if(progressDetail)progressDetail.textContent=detail||"İşlem sürüyor.";}
+
     const copyButton=document.getElementById("copyKey"),keyField=document.getElementById("generated_key");
     function showStep(n){steps.forEach(s=>s.classList.toggle("active",Number(s.dataset.step)===n));window.scrollTo({top:0,behavior:"smooth"});}
     document.querySelectorAll(".next").forEach(b=>b.addEventListener("click",()=>showStep(Number(b.dataset.next))));
     document.querySelectorAll(".back").forEach(b=>b.addEventListener("click",()=>showStep(Number(b.dataset.back))));
     function addLine(s){if(log){log.textContent+=s+"\\n";log.scrollTop=log.scrollHeight;}}
+    const copyLogsButton=document.getElementById("copyLogs");
+    if(copyLogsButton){copyLogsButton.addEventListener("click",async()=>{const textToCopy=log?log.textContent:"";try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(textToCopy);}else{const temp=document.createElement("textarea");temp.value=textToCopy;temp.style.position="fixed";temp.style.opacity="0";document.body.appendChild(temp);temp.select();const ok=document.execCommand("copy");temp.remove();if(!ok)throw new Error("Kopyalama başarısız");}copyLogsButton.textContent="Kayıtlar kopyalandı";}catch(err){if(log){log.focus();const range=document.createRange();range.selectNodeContents(log);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);}copyLogsButton.textContent="Kayıtları seçin";}});}
     if(copyButton&&keyField){copyButton.addEventListener("click",async()=>{try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(keyField.value);}else{keyField.focus();keyField.select();keyField.setSelectionRange(0,keyField.value.length);if(!document.execCommand("copy"))throw new Error("Kopyalama desteklenmiyor");}copyButton.textContent="Kopyalandı";}catch(err){keyField.focus();keyField.select();keyField.setSelectionRange(0,keyField.value.length);addLine("Anahtar seçildi. Cihazınızın Kopyala komutunu kullanın.");}});}
     function goToSite(){window.location.href=new URL("web/",window.location.href).href;}
     document.getElementById("goSite").addEventListener("click",goToSite);
@@ -187,14 +201,14 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
           for(const line of lines){
             if(!line)continue;
             const p=line.split(":");const stage=p[0],pct=Math.max(0,Math.min(100,Number(p[1])||0)),detail=p.slice(2).join(":");
-            if(bars[stage]){bars[stage].style.width=pct+"%";addLine((stage==="DOWNLOAD"?"İndirme":stage==="EXTRACT"?"Dosyaları çıkarma":"Son kontrol")+": "+pct+"% — "+detail);}
-            else{addLine(line);if(stage==="SUCCESS")success=true;if(stage==="ERROR")success=false;}
+            if(bars[stage]){updateProgress(stage,pct,detail);addLine((stageNames[stage]||stage)+": "+pct+"% — "+detail);}
+            else{addLine(line);if(stage==="SUCCESS"){success=true;updateProgress("DONE",100,detail||"Bütün kurulum adımları tamamlandı.");}if(stage==="ERROR"){success=false;if(progressTitle)progressTitle.textContent="Kurulum durdu · Hata";if(progressDetail)progressDetail.textContent=detail;}}
           }
         }
-        if(pending){addLine(pending);if(pending.startsWith("SUCCESS:"))success=true;if(pending.startsWith("ERROR:"))success=false;}
-        if(!r.ok||!success){addLine("Kurulum tamamlanamadı. Hata satırını inceleyin.");btn.disabled=false;document.getElementById("backToOptions").disabled=false;}
+        if(pending){addLine(pending);if(pending.startsWith("SUCCESS:")){success=true;updateProgress("DONE",100,"Bütün kurulum adımları tamamlandı.");}if(pending.startsWith("ERROR:")){success=false;if(progressTitle)progressTitle.textContent="Kurulum durdu · Hata";if(progressDetail)progressDetail.textContent=pending;}}
+        if(!r.ok||!success){addLine("Kurulum tamamlanamadı. Hata satırını inceleyin. Kayıtları kopyalayıp destek talebinize ekleyebilirsiniz.");if(progressTitle)progressTitle.textContent="Kurulum tamamlanamadı";if(progressDetail)progressDetail.textContent="Ayrıntılar aşağıdaki kaydırılabilir işlem kayıtlarında. Kopyalama düğmesini kullanabilirsiniz.";btn.disabled=false;document.getElementById("backToOptions").disabled=false;}
         else{showStep(4);setTimeout(goToSite,2500);}
-      }catch(err){addLine("HATA: "+err.message);btn.disabled=false;document.getElementById("backToOptions").disabled=false;}
+      }catch(err){addLine("HATA: "+err.message);if(progressTitle)progressTitle.textContent="Bağlantı veya aktarım hatası";if(progressDetail)progressDetail.textContent=err.message+" — Hata kayıtlarını kopyalayabilirsiniz.";btn.disabled=false;document.getElementById("backToOptions").disabled=false;}
     });
     </script></html>';    exit;
 }
