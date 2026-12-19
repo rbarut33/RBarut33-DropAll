@@ -144,7 +144,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '</section>';
     echo '<section class="step" data-step="2"><div class="step-count">AŞAMA 2 / 4</div><h3>Kurulum erişim anahtarı</h3><p>Bu anahtar, Drupal kurulum sihirbazına erişimi korur. Veritabanı ve yönetici hesabı dâhil Drupal kurulumu tamamlandığında koruma otomatik kaldırılır.</p>';
     echo '<label for="generated_key">Kurulum anahtarı</label><input class="key-field" id="generated_key" type="text" value="' . $generatedKey . '" readonly onclick="this.select()" onfocus="this.select()">';
-    echo '<button type="button" id="copyKey" class="green">Kopyala</button><small>Drupal kurulum sihirbazına ilk girişte kullanılır. Kurulum tamamlanınca anahtar ve koruma otomatik kaldırılır; sonrasında tekrar sorulmaz.</small>';
+    echo '<button type="button" id="copyKey" class="green">Kopyala</button><small>Anahtarı unutursanız, kurulum tamamlanana kadar cihazınızın dosya yöneticisinden Drupal ana dizinindeki <code>.rbarut33-access.php</code> dosyasında bulabilirsiniz. Bu dosya <code>web</code> klasörünün bir üst dizinindedir. Kurulum tamamlanınca dosya ve koruma otomatik silinir.</small>';
     echo '<div class="panel"><b>Mevcut dosyalar</b><label><input type="radio" name="overwrite" value="no" checked> Koru</label><label><input type="radio" name="overwrite" value="yes"> Üzerine yaz</label>';
     echo '<label><input type="checkbox" name="remove_installer" value="yes" checked> Kurulum dosyasını sil</label></div>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="1">Geri</button><button type="button" class="next" data-next="3">Kuruluma geç</button></div></section>';
@@ -371,7 +371,8 @@ progress('EXTRACT', 100, 'Arşiv kapatıldı; dosyalar diske yazıldı ve kontro
 // Erişim anahtarının kendisi depoda tutulmaz; yalnızca SHA-256 özeti web kökünün bir üst dizinine yazılır.
 $accessHash = hash('sha256', $installKey);
 $accessConfig = TARGET_DIR . DIRECTORY_SEPARATOR . '.rbarut33-access.php';
-$configContent = "<?php\n// RBarut33 generated access-key hash. Do not remove while the site is protected.\nreturn '" . $accessHash . "';\n";
+$safeKey = var_export($installKey, true);
+$configContent = "<?php\n// RBarut33 temporary setup key. Stored outside the web directory; deleted after Drupal setup completes.\nreturn ['hash' => '" . $accessHash . "', 'key' => " . $safeKey . "];\n";
 if (@file_put_contents($accessConfig, $configContent, LOCK_EX) === false) {
     failInstall('Erişim anahtarı yapılandırması kaydedilemedi. Dizin yazma izinlerini kontrol edin.');
 }
