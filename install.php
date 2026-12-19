@@ -100,6 +100,44 @@ function runPreflight(): array {
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    // Recovery-only mode: if an access file already exists, reveal its saved key.
+    // This mode intentionally does not download or extract the Drupal package.
+    $recoveryCandidates = [
+        __DIR__ . DIRECTORY_SEPARATOR . '.rbarut33-access.php',
+        dirname(__DIR__) . DIRECTORY_SEPARATOR . '.rbarut33-access.php',
+    ];
+    $recoveryFile = '';
+    foreach ($recoveryCandidates as $candidate) {
+        if (is_file($candidate) && is_readable($candidate)) {
+            $recoveryFile = $candidate;
+            break;
+        }
+    }
+    if ($recoveryFile !== '') {
+        $savedAccess = require $recoveryFile;
+        $savedKey = is_array($savedAccess) ? (string)($savedAccess['key'] ?? '') : '';
+        $savedHash = is_array($savedAccess) ? (string)($savedAccess['hash'] ?? '') : '';
+        if (preg_match('/^[a-f0-9]{64}$/', $savedKey)
+            && preg_match('/^[a-f0-9]{64}$/', $savedHash)
+            && hash_equals($savedHash, hash('sha256', $savedKey))) {
+            $safeKey = htmlspecialchars($savedKey, ENT_QUOTES, 'UTF-8');
+            header('Cache-Control: no-store, no-cache, must-revalidate');
+            header('Pragma: no-cache');
+            header('Content-Type: text/html; charset=utf-8');
+            echo '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RBarut33 | Erişim anahtarı kurtarma</title>';
+            echo '<style>body{font-family:Georgia,"Times New Roman",serif;max-width:650px;margin:24px auto;padding:18px;background:#FAF3E0;color:#29231f;line-height:1.6}h2{color:#800020}.panel{padding:16px;background:#fffaf0;border:1px solid #e8c98a;border-radius:10px}.key{width:100%;box-sizing:border-box;padding:12px;font: bold 14px monospace;overflow-wrap:anywhere}.btn{display:block;width:100%;padding:12px;margin:10px 0;border:0;border-radius:7px;background:#800020;color:white;font-weight:bold;font-size:16px}.note{font-size:14px}</style></head><body>';
+            echo '<h2>Kurulum erişim anahtarı kurtarma</h2><div class="panel"><p>Bu sunucuda Drupal dosyalarının daha önce aktarıldığı ve geçici erişim dosyasının bulunduğu tespit edildi.</p>';
+            echo '<p><strong>Mevcut erişim anahtarınız:</strong></p><input class="key" id="recoveryKey" type="text" readonly value="' . $safeKey . '"><button class="btn" type="button" id="copyRecoveryKey">Anahtarı kopyala</button>';
+            echo '<p class="note">Bu sayfa yalnızca kayıtlı anahtarı gösterir. Drupal ZIP paketini yeniden indirmez, dosyaları yeniden çıkarmaz ve mevcut site dosyalarına dokunmaz. Bu nedenle yeniden kurulumun oluşturacağı büyük paket indirme trafiği gerçekleşmez.</p>';
+            echo '<p class="note">Anahtarı kopyalayıp sitenizin kurulum erişim ekranına dönün ve anahtarı girin. Anahtarı başka kişilerle paylaşmayın.</p></div>';
+            echo '<script>document.getElementById("copyRecoveryKey").addEventListener("click",async()=>{const f=document.getElementById("recoveryKey");try{await navigator.clipboard.writeText(f.value);document.getElementById("copyRecoveryKey").textContent="Kopyalandı";}catch(e){f.focus();f.select();document.getElementById("copyRecoveryKey").textContent="Anahtarı seçin ve kopyalayın";}});</script>';
+            echo '</body></html>';
+            exit;
+        }
+        header('Content-Type: text/plain; charset=utf-8');
+        http_response_code(500);
+        exit('Geçici erişim dosyası bulundu ancak içeriği doğrulanamadı. Dosyayı silmeyin veya düzenlemeyin; kurulum rehberindeki destek adımlarını izleyin.');
+    }
     $preflight = runPreflight();
     if ($preflight['ok'] && empty($_SESSION['install_key'])) {
         $_SESSION['install_key'] = bin2hex(random_bytes(32));
