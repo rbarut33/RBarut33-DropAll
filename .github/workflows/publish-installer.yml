@@ -23,16 +23,8 @@ jobs:
           php-version: '8.3'
       - name: Validate installer PHP syntax
         run: php -l install.php
-      - name: Rebuild installer ZIP
-        run: |
-          zip -j -q install.zip install.php
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add install.zip
-          if ! git diff --cached --quiet; then
-            git commit -m "Refresh standalone installer ZIP"
-            git push
-          fi
+      - name: Build standalone installer ZIP
+        run: zip -j -q install.zip install.php
       - name: Publish installer assets
         env:
           GH_TOKEN: ${{ github.token }}
