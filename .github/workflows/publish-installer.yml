@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - .github/workflows/publish-installer.yml
+      - install.php
 
 permissions:
   contents: write
@@ -16,10 +17,24 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Publish install.php as a release asset
+      - name: Rebuild installer ZIP
+        run: |
+          zip -j -q install.zip install.php
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add install.zip
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh standalone installer ZIP"
+            git push
+          fi
+      - name: Publish installer assets
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v1 install.php \
-            --title "Kurulum Aracı v1" \
-            --notes "RBarut33-DropAll bağımsız PHP kurulum aracı."
+          if gh release view v1 >/dev/null 2>&1; then
+            gh release upload v1 install.php install.zip --clobber
+          else
+            gh release create v1 install.php install.zip \
+              --title "Kurulum Aracı v1" \
+              --notes "RBarut33-DropAll bağımsız PHP kurulum aracı."
+          fi
