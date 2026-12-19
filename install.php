@@ -187,7 +187,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     const copyButton=document.getElementById("copyKey"),keyField=document.getElementById("generated_key");
     const verifyField=document.getElementById("verify_key"),pasteButton=document.getElementById("pasteKey"),verifyMessage=document.getElementById("keyVerifyMessage");
     let keyVerified=false;
-    const keyContinue=document.querySelector('.step[data-step="2"] .next');
+    const keyContinue=document.querySelector(".step[data-step=\"2\"] .next");
     if(keyContinue)keyContinue.disabled=true;
     function checkKey(){keyVerified=!!(keyField&&verifyField&&verifyField.value.trim()===keyField.value);if(keyContinue)keyContinue.disabled=!keyVerified;if(verifyMessage){verifyMessage.textContent=keyVerified?"Erişim anahtarı doğrulandı. Kuruluma güvenle devam edebilirsiniz.":"Kurulum başlatılmadı. Lütfen önce kodu kopyalayıp gerekli yere yapıştırarak kopyaladığınızı doğrulayın.";verifyMessage.style.color=keyVerified?"#006400":"#a00000";verifyMessage.style.background=keyVerified?"#edf8ed":"#fff1ed";}}
     function showStep(n){if(n===3&&!keyVerified){if(verifyMessage)verifyMessage.textContent="Kurulum başlatılmadı. Kodu kopyalamayı unuttuğunuz veya doğrulama alanına yapıştırmadığınız için devam edilemiyor. Lütfen önce kodu kopyalayıp gerekli yere yapıştırarak kopyaladığınızı doğrulayın.";return;}steps.forEach(s=>s.classList.toggle("active",Number(s.dataset.step)===n));window.scrollTo({top:0,behavior:"smooth"});}
