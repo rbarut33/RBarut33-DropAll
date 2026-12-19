@@ -18,6 +18,20 @@ $targetDirectory = (basename($installerDirectory) === 'web' && is_file($installe
 define('TARGET_DIR', $targetDirectory);
 const MAX_ARCHIVE_BYTES = 1024 * 1024 * 1024; // 1 GiB safety limit
 
+$requestMethod = strtoupper((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+if ($requestMethod === 'POST') {
+    $postedSessionId = (string)($_POST['rbarut33_sid'] ?? '');
+    if ($postedSessionId === '' || !preg_match('/^[A-Za-z0-9,-]{16,128}$/', $postedSessionId)) {
+        http_response_code(403);
+        header('Content-Type: text/plain; charset=utf-8');
+        exit("Kurulum oturumu doğrulanamadı. Sayfayı yenileyip yeniden deneyin.\\n");
+    }
+    session_id($postedSessionId);
+}
+// Kurulum oturumu PHP tarafında tutulur; tarayıcı çerezi oluşturulmaz veya okunmaz.
+ini_set('session.use_cookies', '0');
+ini_set('session.use_only_cookies', '0');
+ini_set('session.use_trans_sid', '0');
 session_start();
 
 function respond(string $message, int $status = 200): never {
@@ -132,6 +146,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     }
     $_SESSION['install_csrf'] = bin2hex(random_bytes(24));
     $csrf = htmlspecialchars($_SESSION['install_csrf'], ENT_QUOTES, 'UTF-8');
+    $sessionId = htmlspecialchars(session_id(), ENT_QUOTES, 'UTF-8');
     $generatedKey = htmlspecialchars((string)($_SESSION['install_key'] ?? ''), ENT_QUOTES, 'UTF-8');
     header('Content-Type: text/html; charset=utf-8');
     echo '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Drupal CMS 2.3.1 Kurulumu</title>';
@@ -186,7 +201,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         echo '<div class="panel"><b>Mevcut kurulum algılandı: eksik dosyaları tamamlama modu</b><p>Güncel paket arşivi kontrol edilir. Hedef dizinde bulunan dosyalar korunur; yalnızca eksik dosyalar aktarılır. Mevcut dosyaların üzerine yazılmaz. Veritabanına dokunulmaz ve site sıfırlanmaz.</p></div>';
     }
     echo '<p>install.php dosyası, alan adınızın yayın yaptığı dizinde bulunmalıdır. Bu dizin hosting hizmetinize göre public_html, htdocs, httpdocs, www veya wwwroot olabilir. Mevcut Drupal kurulumu algılanırsa dosyalar kontrol edilir ve yalnızca eksik olanlar GitHub üzerinden HTTPS bağlantısıyla aktarılır. Mevcut dosyaların üzerine yazılmaz.</p><p>Otomatik oluşturulan erişim anahtarı, Drupal’ın veritabanı ve yönetici hesabı ayarları tamamlanana kadar kurulum sihirbazını korur.</p>';
-    echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '">';
+    echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '"><input type="hidden" name="rbarut33_sid" value="' . $sessionId . '">';
     echo '<section class="step active" data-step="1"><div class="step-count">AŞAMA 1 / 4</div><h3>Sunucu ön kontrolleri</h3><p>Önce sunucunun kurulum için gerekli koşulları sağlayıp sağlamadığı kontrol edilir. <a href="https://rbarut33.wordpress.com/2026/12/19/drupal-cms-2-3-1-tek-arsiv-kok-dizin-kurulum/#sunucu-on-kontrolleri" target="_blank" rel="noopener">Bu kontrollerin ayrıntıları ve çözüm açıklamaları</a>.</p><ul class="check-list">';
     foreach ($preflight['checks'] as $check) {
         echo '<li style="color:' . ($check[1] ? '#006400' : '#a00000') . '">' . ($check[1] ? '✓ ' : '✗ ') . htmlspecialchars($check[0] . ': ' . $check[2], ENT_QUOTES, 'UTF-8') . '</li>';
@@ -218,7 +233,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<div class="progress-summary" id="progressSummary"><strong id="currentProgress">Henüz başlamadı · %0</strong><span id="currentDetail">Kurulum başlatıldığında işlem durumu burada sabit olarak gösterilir.</span></div>';
     echo '<div class="stage"><span>1. Paket veya eksik dosyaları indirme</span><span class="stage-percent" id="downloadPct">%0</span></div><div class="track"><div class="fill" id="downloadBar"></div></div><div class="stage"><span>2. Dosyaları hedef dizine yerleştirme</span><span class="stage-percent" id="extractPct">%0</span></div><div class="track"><div class="fill" id="extractBar"></div></div><div class="stage"><span>3. Temel dosyaları doğrulama</span><span class="stage-percent" id="verifyPct">%0</span></div><div class="track"><div class="fill" id="verifyBar"></div></div>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="2" id="backToOptions">Geri</button><button id="start" type="submit">Kurulumu başlat</button></div><div class="log-head"><b>İşlem kayıtları</b><button type="button" id="copyLogs" class="secondary">Hata kayıtlarını kopyala</button></div><pre id="log">Kurulum başlatılmaya hazır.</pre></section>';
-    echo '<section class="step" data-step="4"><div class="step-count">AŞAMA 4 / 4</div><h3 style="color:#006400">Kurulum tamamlandı</h3><p>Drupal dosyaları hedef dizine aktarıldı. <a href="https://rbarut33.wordpress.com/2026/12/19/drupal-cms-2-3-1-tek-arsiv-kok-dizin-kurulum/#kurulumun-tamamlanmasi" target="_blank" rel="noopener">Kurulumun tamamlanması ve sonraki adımlar</a>. Geçici erişim dosyası <code>.rbarut33-access.php</code>, <code>install.php</code> dosyasının bulunduğu klasöre kaydedildi. Dosya adının başındaki nokta nedeniyle gizlidir. Drupal kurulum sihirbazındaki veritabanı ve yönetici hesabı işlemleri tamamlandığında bu dosya otomatik olarak silinir; elle açmanız veya silmeniz gerekmez.</p><p>Dosyayı kontrol etmek isterseniz, Drupal kurulumu tamamlanmadan önce hosting dosya yöneticisinde gizli dosyaları göster seçeneğini açıp <code>install.php</code> ile aynı klasörü yenileyin. Şimdi site kurulum ekranına yönlendiriliyorsunuz.</p><button type="button" id="goSite">Siteye geç</button></section>';
+    echo '<section class="step" data-step="4"><div class="step-count">AŞAMA 4 / 4</div><h3 style="color:#006400">Kurulum tamamlandı</h3><p>Drupal dosyaları hedef dizine aktarıldı. <a href="https://rbarut33.wordpress.com/2026/12/19/drupal-cms-2-3-1-tek-arsiv-kok-dizin-kurulum/#kurulumun-tamamlanmasi" target="_blank" rel="noopener">Kurulumun tamamlanması ve sonraki adımlar</a>. Geçici erişim dosyası <code>.rbarut33-access.php</code>, <code>install.php</code> dosyasının bulunduğu klasöre kaydedildi. Dosya adının başındaki nokta nedeniyle gizlidir. Drupal kurulum sihirbazındaki veritabanı ve yönetici hesabı işlemleri tamamlandığında bu dosya otomatik olarak silinir; elle açmanız veya silmeniz gerekmez.</p><p>Kurulum dosyası sizi otomatik olarak başka bir sayfaya yönlendirmez. Site kurulum ekranını açmak isterseniz aşağıdaki düğmeye kendiniz basın.</p><button type="button" id="goSite">Site kurulum ekranını aç</button></section>';
     echo '</form>';
     echo '<script>
     const form=document.getElementById("installer"),log=document.getElementById("log"),btn=document.getElementById("start");
@@ -264,7 +279,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         }
         if(pending){addLine(pending);if(pending.startsWith("SUCCESS:")){success=true;updateProgress("DONE",100,"Bütün kurulum adımları tamamlandı.");}if(pending.startsWith("ERROR:")){success=false;if(progressTitle)progressTitle.textContent="Kurulum durdu · Hata";if(progressDetail)progressDetail.textContent=pending;}}
         if(!r.ok||!success){addLine("Kurulum tamamlanamadı. Hata satırını inceleyin. Kayıtları kopyalayıp destek talebinize ekleyebilirsiniz.");if(progressTitle)progressTitle.textContent="Kurulum tamamlanamadı";if(progressDetail)progressDetail.textContent="Ayrıntılar aşağıdaki kaydırılabilir işlem kayıtlarında. Kopyalama düğmesini kullanabilirsiniz.";btn.disabled=false;document.getElementById("backToOptions").disabled=false;}
-        else{showStep(4);setTimeout(goToSite,2500);}
+        else{showStep(4);}
       }catch(err){addLine("HATA: "+err.message);if(progressTitle)progressTitle.textContent="Bağlantı veya aktarım hatası";if(progressDetail)progressDetail.textContent=err.message+" — Hata kayıtlarını kopyalayabilirsiniz.";btn.disabled=false;document.getElementById("backToOptions").disabled=false;}
     });
     </script></html>';    exit;
