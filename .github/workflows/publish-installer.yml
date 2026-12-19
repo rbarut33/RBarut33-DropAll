@@ -17,6 +17,12 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
+      - name: Set up PHP for syntax validation
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+      - name: Validate installer PHP syntax
+        run: php -l install.php
       - name: Rebuild installer ZIP
         run: |
           zip -j -q install.zip install.php
