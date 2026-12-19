@@ -8,7 +8,7 @@ declare(strict_types=1);
  * No Composer, Git, SSH, PHP CLI or proc_open is used.
  */
 
-const ARCHIVE_URL = 'https://github.com/rbarut33/RBarut33-DropAll/archive/refs/heads/main.zip';
+const ARCHIVE_URL = 'https://github.com/rbarut33/RBarut33-DropAll/archive/refs/heads/package.zip';
 const TARGET_DIR = __DIR__;
 const MAX_ARCHIVE_BYTES = 1024 * 1024 * 1024; // 1 GiB safety limit
 
