@@ -1896,6 +1896,18 @@ function install_finished(&$install_state): void {
   if (is_file($temporary_access_file)) {
     @unlink($temporary_access_file);
   }
+
+  // Clear the temporary browser credentials as well.
+  $is_https = isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== '' && strtolower((string) $_SERVER['HTTPS']) !== 'off';
+  foreach (['rbarut33_access', 'rbarut33_access_csrf'] as $cookie_name) {
+    setcookie($cookie_name, '', [
+      'expires' => time() - 3600,
+      'path' => '/',
+      'secure' => $is_https,
+      'httponly' => TRUE,
+      'samesite' => 'Lax',
+    ]);
+  }
 }
 
 /**
