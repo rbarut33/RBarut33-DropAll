@@ -1,84 +1,235 @@
 <?php
 declare(strict_types=1);
 
-/*
- * RBarut33-DropAll - Drupal CMS 2.3.1 browser installer
- * Upload this file to your hosting web root and open it in a browser.
- * It requires one explicit button click and deletes itself after successful installation.
+/**
+ * RBarut33-DropAll | Drupal CMS 2.3.1 PHP ZIP installer
+ * Upload to public_html/install.php, open it, enter the one-time password.
+ * No Composer, Git, SSH, PHP CLI or proc_open is used.
  */
 
-const CMS_VERSION = '2.3.1';
+const INSTALL_PASSWORD_SHA256 = '8a7f7c5b5f27c267af2b989bb7b339080a18a9d9166aeab4b8564b20c58a65b1';
+const ARCHIVE_URL = 'https://github.com/rbarut33/RBarut33-DropAll/archive/refs/heads/main.zip';
 const TARGET_DIR = __DIR__ . '/drupal-cms';
+const MAX_ARCHIVE_BYTES = 1024 * 1024 * 1024; // 1 GiB safety limit
 
-header('Content-Type: text/html; charset=utf-8');
-function page(string $title, string $message, bool $ok = false): never {
-    $color = $ok ? '#176b39' : '#9b1c1c';
-    echo '<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'
-        . htmlspecialchars($title, ENT_QUOTES, 'UTF-8')
-        . '</title><body style="font:16px system-ui;max-width:760px;margin:40px auto;padding:0 18px;color:#222"><h2>'
-        . htmlspecialchars($title, ENT_QUOTES, 'UTF-8')
-        . '</h2><pre style="white-space:pre-wrap;background:#f4f4f4;padding:18px;border-left:4px solid '
-        . $color . '">'
-        . htmlspecialchars($message, ENT_QUOTES, 'UTF-8')
-        . '</pre></body></html>';
+session_start();
+
+function respond(string $message, int $status = 200): never {
+    http_response_code($status);
+    header('Content-Type: text/plain; charset=utf-8');
+    echo $message . "\n";
     exit;
+}
+
+function progress(string $stage, int $percent, string $detail = ''): void {
+    $line = $stage . ':' . max(0, min(100, $percent)) . ':' . $detail . "\n";
+    echo $line;
+    @ob_flush();
+    flush();
+}
+
+function removeTree(string $path): void {
+    if (is_link($path) || is_file($path)) {
+        @unlink($path);
+        return;
+    }
+    if (!is_dir($path)) return;
+    foreach (scandir($path) ?: [] as $item) {
+        if ($item === '.' || $item === '..') continue;
+        removeTree($path . DIRECTORY_SEPARATOR . $item);
+    }
+    @rmdir($path);
+}
+
+function failInstall(string $message, string $archive = '', bool $removeTarget = false): never {
+    if ($archive !== '' && is_file($archive)) @unlink($archive);
+    if ($removeTarget && is_dir(TARGET_DIR)) removeTree(TARGET_DIR);
+    respond('ERROR:0:' . $message, 500);
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    echo '<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Drupal CMS kurulumu</title><body style="font:16px system-ui;max-width:760px;margin:40px auto;padding:0 18px;color:#222"><h2>Drupal CMS 2.3.1 kurulumu</h2><p>Bu işlem sunucuda <code>drupal-cms</code> klasörünü oluşturur. Var olan klasörlere veya veritabanlarına dokunmaz.</p><p>Sunucuda PHP 8.3+, Composer için gerekli PHP uzantıları ve işlem çalıştırma izni bulunmalıdır.</p><form method="post"><button style="padding:12px 20px;font-size:16px" type="submit">Kurulumu başlat</button></form></body></html>';
+    $_SESSION['install_csrf'] = bin2hex(random_bytes(24));
+    $csrf = htmlspecialchars($_SESSION['install_csrf'], ENT_QUOTES, 'UTF-8');
+    header('Content-Type: text/html; charset=utf-8');
+    echo '<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Drupal CMS 2.3.1 Kurulumu</title>';
+    echo '<style>body{font:16px system-ui;max-width:720px;margin:35px auto;padding:0 16px;color:#222}input,button{font:inherit;padding:12px;width:100%;box-sizing:border-box;margin:8px 0}button{background:#800020;color:white;border:0;border-radius:6px}pre{white-space:pre-wrap;background:#f3f3f3;padding:14px;border-radius:6px;min-height:100px}small{color:#555}</style>';
+    echo '<h2>Drupal CMS 2.3.1 kurulumu</h2><p>GitHub deposundaki hazır dosyalar ZIP olarak indirilip <b>drupal-cms</b> klasörüne açılacaktır.</p>';
+    echo '<p>Kurulum Composer, Git, SSH, PHP CLI veya proc_open kullanmaz. Sunucuda PHP 8.3+, cURL ve ZipArchive gerekir.</p>';
+    echo '<p><b>Önemli:</b> drupal-cms klasörü zaten varsa işlem durur; mevcut dosyalar silinmez veya üzerine yazılmaz.</p>';
+    echo '<form id="installer"><input type="hidden" name="csrf" value="' . $csrf . '"><label>Tek kullanımlık kurulum parolası</label><input type="password" name="password" required autocomplete="off"><button id="start" type="submit">Kurulumu başlat</button></form>';
+    echo '<pre id="log">Kurulum başlatılmaya hazır.</pre><script>
+    const form=document.getElementById("installer"),log=document.getElementById("log"),btn=document.getElementById("start");
+    form.addEventListener("submit",async e=>{e.preventDefault();btn.disabled=true;log.textContent="Bağlantı kuruluyor…\\n";
+      try{const r=await fetch(location.href,{method:"POST",body:new FormData(form)});if(!r.body)throw new Error("Sunucu canlı çıktı akışını desteklemiyor.");
+        const reader=r.body.getReader(),decoder=new TextDecoder();let pending="";
+        while(true){const x=await reader.read();if(x.done)break;pending+=decoder.decode(x.value,{stream:true});const lines=pending.split("\\n");pending=lines.pop();
+          for(const line of lines){if(!line)continue;const p=line.split(":");const stage=p[0],pct=p[1],detail=p.slice(2).join(":");
+            if(stage==="DOWNLOAD"||stage==="EXTRACT")log.textContent=stage==="DOWNLOAD"?"İndirme: "+pct+"%  "+detail+"\\n"+log.textContent:"Dosyalar açılıyor: "+pct+"%  "+detail+"\\n"+log.textContent;
+            else log.textContent+=line+"\\n";
+          }
+        }
+        if(pending)log.textContent+=pending+"\\n";
+        if(!r.ok)btn.disabled=false;
+      }catch(err){log.textContent+="HATA: "+err.message;btn.disabled=false;}
+    });
+    </script></html>';
     exit;
 }
 
-if (PHP_VERSION_ID < 80300) page('PHP sürümü yetersiz', 'Drupal CMS 2.3.1 için PHP 8.3 veya üzeri gereklidir.');
-if (!function_exists('proc_open')) page('Sunucu ayarı gerekli', 'Sunucuda proc_open devre dışı. Hosting sağlayıcınızdan PHP proc_open iznini etkinleştirmesini isteyin.');
-if (is_dir(TARGET_DIR) || file_exists(TARGET_DIR)) page('Kurulum durduruldu', 'drupal-cms klasörü zaten var. Hiçbir dosya silinmedi veya değiştirilmedi.');
-if (!function_exists('curl_init') && !ini_get('allow_url_fopen')) page('PHP ayarı gerekli', 'Composer indirilemedi: cURL veya allow_url_fopen etkin olmalıdır.');
+ignore_user_abort(true);
+@set_time_limit(0);
+while (ob_get_level() > 0) @ob_end_flush();
+header('Content-Type: text/plain; charset=utf-8');
+header('Cache-Control: no-cache, no-store, must-revalidate');
+header('X-Accel-Buffering: no');
 
-$composer = __DIR__ . '/composer-installer.phar';
-$url = 'https://getcomposer.org/download/latest-stable/composer.phar';
-$data = false;
-if (function_exists('curl_init')) {
-    $ch = curl_init($url);
-    curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_FOLLOWLOCATION => true, CURLOPT_CONNECTTIMEOUT => 20, CURLOPT_TIMEOUT => 120]);
-    $data = curl_exec($ch);
-    $status = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
-    curl_close($ch);
-    if ($status < 200 || $status >= 300) $data = false;
-} else {
-    $data = @file_get_contents($url);
+$csrf = (string)($_POST['csrf'] ?? '');
+$password = (string)($_POST['password'] ?? '');
+if (empty($_SESSION['install_csrf']) || !hash_equals($_SESSION['install_csrf'], $csrf)) {
+    respond('ERROR:0:Oturum doğrulanamadı. Sayfayı yenileyip tekrar deneyin.', 403);
 }
-if ($data === false || strlen($data) < 100000) page('Composer indirilemedi', 'Sunucu getcomposer.org adresine erişemedi. Hosting sağlayıcınızın dış bağlantı iznini kontrol etmesi gerekir.');
-if (file_put_contents($composer, $data, LOCK_EX) === false) page('Dosya yazma hatası', 'Sunucu bu dizine dosya yazamıyor. Dizin izinlerini kontrol edin.');
+unset($_SESSION['install_csrf']);
+if (!hash_equals(INSTALL_PASSWORD_SHA256, hash('sha256', $password))) {
+    respond('ERROR:0:Kurulum parolası hatalı.', 403);
+}
+if (PHP_VERSION_ID < 80300) respond('ERROR:0:Drupal CMS 2.3.1 için PHP 8.3 veya üzeri gereklidir.', 500);
+if (!extension_loaded('curl')) respond('ERROR:0:Sunucuda PHP cURL uzantısı etkin değil.', 500);
+if (!class_exists('ZipArchive')) respond('ERROR:0:Sunucuda PHP ZipArchive uzantısı etkin değil.', 500);
+if (!is_writable(__DIR__)) respond('ERROR:0:Kurulum dizinine yazma izni yok.', 500);
+if (file_exists(TARGET_DIR)) respond('ERROR:0:drupal-cms klasörü zaten var. Hiçbir dosyaya dokunulmadı.', 409);
 
-$command = [PHP_BINARY, $composer, 'create-project', 'drupal/cms:' . CMS_VERSION, TARGET_DIR, '--no-interaction', '--prefer-dist'];
-$descriptors = [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']];
-$process = @proc_open($command, $descriptors, $pipes, __DIR__);
-if (!is_resource($process)) page('Kurulum başlatılamadı', 'Sunucu Composer işlemini başlatamadı. Hosting sağlayıcınızdan PHP CLI/proc_open desteği isteyin.');
-fclose($pipes[0]);
-stream_set_blocking($pipes[1], false);
-stream_set_blocking($pipes[2], false);
-$log = '';
-$start = time();
-while (true) {
-    $log .= stream_get_contents($pipes[1]);
-    $log .= stream_get_contents($pipes[2]);
-    $status = proc_get_status($process);
-    if (!$status['running']) break;
-    if (time() - $start > 900) {
-        proc_terminate($process);
-        page('Zaman aşımı', 'Kurulum 15 dakikayı aştığı için durduruldu. Sunucuda drupal-cms klasörü kısmen oluşmuş olabilir; klasörü incelemeden tekrar başlatmayın. Son çıktı: ' . substr($log, -5000));
+$archive = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'rbarut33-drupal-' . bin2hex(random_bytes(8)) . '.zip';
+$out = @fopen($archive, 'wb');
+if (!$out) respond('ERROR:0:Geçici ZIP dosyası oluşturulamadı.', 500);
+
+progress('DOWNLOAD', 0, 'GitHub deposuna bağlanılıyor');
+$ch = curl_init(ARCHIVE_URL);
+curl_setopt_array($ch, [
+    CURLOPT_FILE => $out,
+    CURLOPT_FOLLOWLOCATION => true,
+    CURLOPT_MAXREDIRS => 5,
+    CURLOPT_CONNECTTIMEOUT => 30,
+    CURLOPT_TIMEOUT => 0,
+    CURLOPT_FAILONERROR => true,
+    CURLOPT_USERAGENT => 'RBarut33-Drupal-Installer/1.0',
+    CURLOPT_NOPROGRESS => false,
+    CURLOPT_XFERINFOFUNCTION => static function ($curl, float $downloadTotal, float $downloaded): int {
+        static $last = -1;
+        if ($downloadTotal > 0) {
+            $pct = (int)floor(($downloaded / $downloadTotal) * 100);
+            if ($pct !== $last) {
+                $last = $pct;
+                progress('DOWNLOAD', $pct, round($downloaded / 1048576, 1) . ' / ' . round($downloadTotal / 1048576, 1) . ' MB');
+            }
+            if ($downloadTotal > MAX_ARCHIVE_BYTES) return 1;
+        }
+        return 0;
+    },
+]);
+$downloadOk = curl_exec($ch);
+$curlError = curl_error($ch);
+$httpCode = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+$downloadSize = (int)curl_getinfo($ch, CURLINFO_SIZE_DOWNLOAD);
+curl_close($ch);
+fclose($out);
+
+if ($downloadOk !== true || $httpCode < 200 || $httpCode >= 300 || $downloadSize < 1000 || $downloadSize > MAX_ARCHIVE_BYTES) {
+    failInstall('GitHub ZIP indirilemedi. HTTP ' . $httpCode . ' / ' . $curlError, $archive);
+}
+progress('DOWNLOAD', 100, round($downloadSize / 1048576, 1) . ' MB tamamlandı');
+
+$zip = new ZipArchive();
+$opened = $zip->open($archive);
+if ($opened !== true) failInstall('İndirilen dosya geçerli bir ZIP arşivi değil.', $archive);
+
+if (!$zip->numFiles) {
+    $zip->close();
+    failInstall('ZIP arşivi boş.', $archive);
+}
+
+if (!@mkdir(TARGET_DIR, 0755, true)) {
+    $zip->close();
+    failInstall('drupal-cms klasörü oluşturulamadı.', $archive);
+}
+
+$total = $zip->numFiles;
+$lastExtractPct = -1;
+for ($i = 0; $i < $total; $i++) {
+    $name = $zip->getNameIndex($i);
+    if (!is_string($name) || $name === '' || str_contains($name, "\0")) {
+        $zip->close();
+        failInstall('ZIP içinde geçersiz dosya yolu bulundu.', $archive, true);
     }
-    usleep(250000);
-}
-$log .= stream_get_contents($pipes[1]);
-$log .= stream_get_contents($pipes[2]);
-fclose($pipes[1]);
-fclose($pipes[2]);
-$exitCode = proc_close($process);
-@unlink($composer);
+    $name = str_replace('\\', '/', $name);
+    if (str_starts_with($name, '/') || preg_match('/^[A-Za-z]:/', $name)) {
+        $zip->close();
+        failInstall('ZIP içinde güvenli olmayan mutlak dosya yolu bulundu.', $archive, true);
+    }
+    $parts = explode('/', $name);
+    if (in_array('..', $parts, true)) {
+        $zip->close();
+        failInstall('ZIP içinde güvenli olmayan dosya yolu bulundu.', $archive, true);
+    }
 
-if ($exitCode !== 0 || !is_dir(TARGET_DIR . '/web')) {
-    page('Kurulum tamamlanamadı', 'Composer çıkış kodu: ' . $exitCode . "\n\n" . substr($log, -7000));
+    // GitHub ZIP has one top-level folder: RBarut33-DropAll-main/
+    if (count($parts) < 2) continue;
+    array_shift($parts);
+    $relative = implode('/', $parts);
+    if ($relative === '') continue;
+
+    $destination = TARGET_DIR . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
+    $isDirectory = str_ends_with($name, '/');
+    if ($isDirectory) {
+        if (!is_dir($destination) && !@mkdir($destination, 0755, true)) {
+            $zip->close();
+            failInstall('Klasör oluşturulamadı: ' . $relative, $archive, true);
+        }
+    } else {
+        $parent = dirname($destination);
+        if (!is_dir($parent) && !@mkdir($parent, 0755, true)) {
+            $zip->close();
+            failInstall('Üst klasör oluşturulamadı: ' . $relative, $archive, true);
+        }
+        $input = $zip->getStream($name);
+        $output = @fopen($destination, 'wb');
+        if (!$input || !$output) {
+            if (is_resource($input)) fclose($input);
+            if (is_resource($output)) fclose($output);
+            $zip->close();
+            failInstall('Dosya yazılamadı: ' . $relative, $archive, true);
+        }
+        $copied = stream_copy_to_stream($input, $output);
+        fclose($input);
+        fclose($output);
+        if ($copied === false) {
+            $zip->close();
+            failInstall('Dosya çıkarılırken hata oluştu: ' . $relative, $archive, true);
+        }
+    }
+
+    $pct = (int)floor((($i + 1) / $total) * 100);
+    if ($pct !== $lastExtractPct) {
+        $lastExtractPct = $pct;
+        progress('EXTRACT', $pct, ($i + 1) . ' / ' . $total . ' öğe');
+    }
 }
+$zip->close();
+@unlink($archive);
+
+$required = [
+    'composer.json',
+    'composer.lock',
+    'vendor/autoload.php',
+    'web/index.php',
+    'web/core/lib/Drupal.php',
+];
+foreach ($required as $file) {
+    if (!is_file(TARGET_DIR . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $file))) {
+        failInstall('Kurulum doğrulaması başarısız. Eksik dosya: ' . $file, '', true);
+    }
+}
+
+progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı');
 $selfDeleted = @unlink(__FILE__);
-page('Drupal CMS dosyaları kuruldu', "Drupal CMS " . CMS_VERSION . " dosyaları drupal-cms klasörüne indirildi.\n\nWeb kökü: drupal-cms/web\n\nŞimdi hosting panelinden alan adının belge kökünü bu klasöre yönlendirin. Ardından alan adınızı açıp Türkçe kurulum sihirbazını tamamlayın.\n\nKurulum dosyasının otomatik silinmesi: " . ($selfDeleted ? "Başarılı" : "Başarısız; install.php dosyasını sunucudan elle silin.") . "\n\nSon çıktı:\n" . substr($log, -3000), true);
+progress('DONE', 100, 'Drupal CMS 2.3.1 dosyaları drupal-cms klasörüne kuruldu.');
+respond('SUCCESS:100:Kurulum tamamlandı. Alan adının belge kökünü ' . TARGET_DIR . '/web klasörüne yönlendirin. Kurulum dosyasının otomatik silinmesi: ' . ($selfDeleted ? 'başarılı' : 'başarısız; install.php dosyasını elle silin.'));
