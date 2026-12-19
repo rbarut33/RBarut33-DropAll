@@ -49,6 +49,16 @@ function failInstall(string $message, string $archive = '', bool $removeTarget =
 
 function runPreflight(): array {
     $checks = [];
+    $documentRoot = (string)($_SERVER['DOCUMENT_ROOT'] ?? '');
+    $documentRootReal = $documentRoot !== '' ? realpath($documentRoot) : false;
+    $installerDirReal = realpath(__DIR__);
+    $isSiteDocumentRoot = $documentRootReal !== false
+        && $installerDirReal !== false
+        && rtrim($documentRootReal, DIRECTORY_SEPARATOR) === rtrim($installerDirReal, DIRECTORY_SEPARATOR);
+    $rootDetail = $isSiteDocumentRoot
+        ? 'Doğru konum: ' . basename(__DIR__)
+        : 'install.php, alan adınızın yayın yaptığı dizinde olmalıdır. Örnek: public_html, htdocs, httpdocs, www veya wwwroot. Algılanan yayın dizini: ' . ($documentRoot !== '' ? $documentRoot : 'Sunucu tarafından bildirilmedi') . ' — dosyanın bulunduğu dizin: ' . __DIR__;
+    $checks[] = ['Yayın dizininde bulunma', $isSiteDocumentRoot, $rootDetail];
     $checks[] = ['PHP 8.3 veya üzeri', PHP_VERSION_ID >= 80300, 'Mevcut: ' . PHP_VERSION];
     $checks[] = ['PHP cURL uzantısı', extension_loaded('curl'), extension_loaded('curl') ? 'Etkin' : 'Etkin değil'];
     $checks[] = ['PHP ZipArchive uzantısı', class_exists('ZipArchive'), class_exists('ZipArchive') ? 'Etkin' : 'Etkin değil'];
@@ -129,7 +139,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     .key-field{font-family:monospace;font-weight:bold;letter-spacing:.5px}
     @media(max-width:520px){body{width:100%;margin:0;padding:16px 12px}.panel{padding:12px}.actions{gap:8px}.actions button{padding:10px 7px;font-size:14px}}
     </style></head><body>';
-    echo '<h2>Drupal CMS 2.3.1 kurulumu</h2><p>Dosyalar GitHub üzerinden HTTPS bağlantısıyla aktarılır. Kurulum erişim anahtarı, Drupal’ın veritabanı ve yönetici hesabı ayarları tamamlanana kadar kurulum sihirbazını korur.</p>';
+    echo '<h2>Drupal CMS 2.3.1 kurulumu</h2><p>install.php dosyası, alan adınızın yayın yaptığı dizinde bulunmalıdır. Bu dizin hosting hizmetinize göre public_html, htdocs, httpdocs, www veya wwwroot olarak adlandırılabilir. Dosyanın doğru yerde olduğu kurulumdan önce otomatik kontrol edilir. Dosyalar GitHub üzerinden HTTPS bağlantısıyla aktarılır.</p><p>Otomatik oluşturulan erişim anahtarı, Drupal’ın veritabanı ve yönetici hesabı ayarları tamamlanana kadar kurulum sihirbazını korur.</p>';
     echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '">';
     echo '<section class="step active" data-step="1"><div class="step-count">AŞAMA 1 / 4</div><h3>Sunucu ön kontrolleri</h3><p>Önce sunucunun kurulum için gerekli koşulları sağlayıp sağlamadığı kontrol edilir.</p><ul class="check-list">';
     foreach ($preflight['checks'] as $check) {
@@ -144,7 +154,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '</section>';
     echo '<section class="step" data-step="2"><div class="step-count">AŞAMA 2 / 4</div><h3>Kurulum erişim anahtarı</h3><p>Bu anahtar, Drupal kurulum sihirbazına erişimi korur. Veritabanı ve yönetici hesabı dâhil Drupal kurulumu tamamlandığında koruma otomatik kaldırılır.</p>';
     echo '<label for="generated_key">Kurulum anahtarı</label><input class="key-field" id="generated_key" type="text" value="' . $generatedKey . '" readonly onclick="this.select()" onfocus="this.select()">';
-    echo '<button type="button" id="copyKey" class="green">Kopyala</button><small>Anahtarı unutursanız, kurulum tamamlanana kadar cihazınızın dosya yöneticisinden Drupal ana dizinindeki <code>.rbarut33-access.php</code> dosyasında bulabilirsiniz. Bu dosya <code>web</code> klasörünün bir üst dizinindedir. Kurulum tamamlanınca dosya ve koruma otomatik silinir.</small>';
+    echo '<button type="button" id="copyKey" class="green">Kopyala</button><small>Anahtarı unutursanız, kurulum tamamlanana kadar sunucunuzun dosya yöneticisinde <code>install.php</code> dosyasının bulunduğu aynı dizindeki <code>.rbarut33-access.php</code> dosyasını açın. Bu dizin genellikle <code>public_html</code>, <code>htdocs</code>, <code>httpdocs</code>, <code>www</code> veya <code>wwwroot</code> olur. Kurulum tamamlandığında erişim koruması ve geçici anahtar dosyası kaldırılır.</small>';
     echo '<div class="panel"><b>Mevcut dosyalar</b><label><input type="radio" name="overwrite" value="no" checked> Koru</label><label><input type="radio" name="overwrite" value="yes"> Üzerine yaz</label>';
     echo '<label><input type="checkbox" name="remove_installer" value="yes" checked> Kurulum dosyasını sil</label></div>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="1">Geri</button><button type="button" class="next" data-next="3">Kuruluma geç</button></div></section>';
