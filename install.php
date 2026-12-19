@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * RBarut33-DropAll | Drupal CMS 2.3.1 PHP ZIP installer
  * Upload to the target directory as install.php and open it in a browser.
- * The visible installation code is entered as plain text and is never stored.
+ * A generated random access key is required to start installation and later access the site.
  * No Composer, Git, SSH, PHP CLI or proc_open is used.
  */
 
