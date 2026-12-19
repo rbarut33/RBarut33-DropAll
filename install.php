@@ -83,7 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<div class="stage">İndirme</div><div class="track"><div class="fill" id="downloadBar"></div></div><div class="stage">Dosyaları çıkarma</div><div class="track"><div class="fill" id="extractBar"></div></div><div class="stage">Son kontrol</div><div class="track"><div class="fill" id="verifyBar"></div></div>';
     echo '<button id="start" type="submit">Kurulumu başlat</button></form>';
     echo '<pre id="log">Kurulum başlatılmaya hazır.</pre>';
-    echo '<p><strong>Kaynak:</strong> <a href="https://rbarut33.wordpress.com/2026/12/drupal-cms-2-3-1-tek-arsiv-kok-dizin-kurulum/" target="_blank" rel="noopener noreferrer">RBarut33</a></p>';
+    echo '<p><strong>Kaynak:</strong> <a href="https://rbarut33.wordpress.com/2026/drupal-cms-2-3-1-tek-arsiv-kok-dizin-kurulum/" target="_blank" rel="noopener noreferrer">RBarut33</a></p>';
     echo '<script>
     const form=document.getElementById("installer"),log=document.getElementById("log"),btn=document.getElementById("start");
     const bars={DOWNLOAD:document.getElementById("downloadBar"),EXTRACT:document.getElementById("extractBar"),VERIFY:document.getElementById("verifyBar")};
