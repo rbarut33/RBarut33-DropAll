@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * RBarut33-DropAll | Drupal CMS 2.3.1 PHP ZIP installer
  * Upload to the target directory as install.php and open it in a browser.
- * A generated random access key is required to start installation and later access the site.
+ * A generated access key verifies the first site access after installation.
  * No Composer, Git, SSH, PHP CLI or proc_open is used.
  */
 
@@ -113,7 +113,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     .actions{display:flex;gap:10px;margin-top:18px}
     .actions button{flex:1}
     input,select,button{display:block;width:100%;max-width:100%;min-height:46px;margin:8px 0 14px;padding:11px;border:1px solid #b9a98c;border-radius:7px;font:inherit;color:#29231f;background:#fffdf7}
-    input[type=checkbox]{display:inline-block;width:20px;min-height:20px;margin:0 8px 0 0;padding:0;vertical-align:middle;accent-color:#006400}
+    input[type=checkbox],input[type=radio]{display:inline-block;width:20px;min-height:20px;margin:0 8px 0 0;padding:0;vertical-align:middle;accent-color:#006400}
+    .panel label{display:block;margin:9px 0}
     button{background:#800020;color:#fff;border:0;font-weight:700;cursor:pointer}
     button.secondary{background:#6c6259}
     button.green{background:#006400}
@@ -128,7 +129,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     .key-field{font-family:monospace;font-weight:bold;letter-spacing:.5px}
     @media(max-width:520px){body{width:100%;margin:0;padding:16px 12px}.panel{padding:12px}.actions{gap:8px}.actions button{padding:10px 7px;font-size:14px}}
     </style></head><body>';
-    echo '<h2>Drupal CMS 2.3.1 kurulumu</h2><p>Kurulum aracı parola korumasına sahip değildir. Burada oluşturulan anahtar yalnızca kurulum tamamlandıktan sonra <code>web/index.php</code> ana sayfasına erişimi korumak içindir.</p>';
+    echo '<h2>Drupal CMS 2.3.1 kurulumu</h2><p>Kurulum aracı, dosyaları GitHub üzerinden güvenli HTTPS bağlantısıyla aktarır. Oluşturulan erişim anahtarı da kurulum sonrasında siteye ilk erişimi doğrulamanızı sağlar.</p>';
     echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '">';
     echo '<section class="step active" data-step="1"><div class="step-count">AŞAMA 1 / 4</div><h3>Sunucu ön kontrolleri</h3><p>Önce sunucunun kurulum için gerekli koşulları sağlayıp sağlamadığı kontrol edilir.</p><ul class="check-list">';
     foreach ($preflight['checks'] as $check) {
@@ -142,10 +143,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     }
     echo '</section>';
     echo '<section class="step" data-step="2"><div class="step-count">AŞAMA 2 / 4</div><h3>Ana sayfa erişim anahtarı</h3><p>Bu anahtar kurulum aracının parolası değildir. Kurulum tamamlandıktan sonra yalnızca <code>web/index.php</code> üzerinden siteye giriş yapabilmeniz için kullanılır.</p>';
-    echo '<label for="generated_key">Site erişim anahtarınız</label><input class="key-field" id="generated_key" type="text" value="' . $generatedKey . '" readonly onclick="this.select()" onfocus="this.select()">';
-    echo '<button type="button" id="copyKey" class="green">Anahtarı kopyala</button><small>Anahtarı güvenli bir yere kaydedin. Kurulumdan sonra ana sayfa bu anahtarı isteyecektir. Anahtarı bilmeyen kişiler siteye giriş yapamaz.</small>';
-    echo '<div class="panel"><label for="overwrite">' . ($hasExisting ? '<b>Bu dizinde mevcut dosyalar var.</b> Aynı adlı dosyaların üzerine yazılmasına izin verilsin mi?' : 'Mevcut dosyaların üzerine yazma izni') . '</label><select id="overwrite" name="overwrite"><option value="no" selected>Hayır, mevcut dosyaları koru</option><option value="yes">Evet, aynı adlı dosyaların üzerine yaz</option></select>';
-    echo '<label><input type="checkbox" name="remove_installer" value="yes" checked> Kurulum tamamlanınca install.php dosyasını otomatik sil</label></div>';
+    echo '<label for="generated_key">Erişim anahtarı</label><input class="key-field" id="generated_key" type="text" value="' . $generatedKey . '" readonly onclick="this.select()" onfocus="this.select()">';
+    echo '<button type="button" id="copyKey" class="green">Kopyala</button><small>İlk site girişinde kullanılır. Doğrulama sonrası 30 gün yeniden sorulmaz.</small>';
+    echo '<div class="panel"><b>Mevcut dosyalar</b><label><input type="radio" name="overwrite" value="no" checked> Koru</label><label><input type="radio" name="overwrite" value="yes"> Üzerine yaz</label>';
+    echo '<label><input type="checkbox" name="remove_installer" value="yes" checked> Kurulum dosyasını sil</label></div>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="1">Geri</button><button type="button" class="next" data-next="3">Kuruluma geç</button></div></section>';
     echo '<section class="step" data-step="3"><div class="step-count">AŞAMA 3 / 4</div><h3>Dosyaların aktarılması</h3><p>İndirme, dosyaları çıkarma ve temel dosya doğrulama işlemleri sırayla yürütülür. Bu aşamada sayfayı kapatmayın.</p>';
     echo '<div class="stage">1. ZIP arşivini indirme</div><div class="track"><div class="fill" id="downloadBar"></div></div><div class="stage">2. Dosyaları hedef dizine çıkarma</div><div class="track"><div class="fill" id="extractBar"></div></div><div class="stage">3. Temel dosyaları doğrulama</div><div class="track"><div class="fill" id="verifyBar"></div></div>';
