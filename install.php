@@ -4,7 +4,7 @@ declare(strict_types=1);
 /**
  * RBarut33-DropAll | Drupal CMS 2.3.1 PHP ZIP installer
  * Upload to the target directory as install.php and open it in a browser.
- * A generated access key verifies the first site access after installation.
+ * A temporary access key protects Drupal setup and is removed when setup finishes.
  * No Composer, Git, SSH, PHP CLI or proc_open is used.
  */
 
@@ -129,7 +129,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     .key-field{font-family:monospace;font-weight:bold;letter-spacing:.5px}
     @media(max-width:520px){body{width:100%;margin:0;padding:16px 12px}.panel{padding:12px}.actions{gap:8px}.actions button{padding:10px 7px;font-size:14px}}
     </style></head><body>';
-    echo '<h2>Drupal CMS 2.3.1 kurulumu</h2><p>Kurulum aracı, dosyaları GitHub üzerinden güvenli HTTPS bağlantısıyla aktarır. Oluşturulan erişim anahtarı da kurulum sonrasında siteye ilk erişimi doğrulamanızı sağlar.</p>';
+    echo '<h2>Drupal CMS 2.3.1 kurulumu</h2><p>Dosyalar GitHub üzerinden HTTPS bağlantısıyla aktarılır. Kurulum erişim anahtarı, Drupal’ın veritabanı ve yönetici hesabı ayarları tamamlanana kadar kurulum sihirbazını korur.</p>';
     echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '">';
     echo '<section class="step active" data-step="1"><div class="step-count">AŞAMA 1 / 4</div><h3>Sunucu ön kontrolleri</h3><p>Önce sunucunun kurulum için gerekli koşulları sağlayıp sağlamadığı kontrol edilir.</p><ul class="check-list">';
     foreach ($preflight['checks'] as $check) {
@@ -142,9 +142,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         echo '<p style="color:#006400;font-weight:bold">Bütün ön kontroller başarılı.</p><button type="button" class="next" data-next="2">İleri</button>';
     }
     echo '</section>';
-    echo '<section class="step" data-step="2"><div class="step-count">AŞAMA 2 / 4</div><h3>Ana sayfa erişim anahtarı</h3><p>Bu anahtar kurulum aracının parolası değildir. Kurulum tamamlandıktan sonra yalnızca <code>web/index.php</code> üzerinden siteye giriş yapabilmeniz için kullanılır.</p>';
-    echo '<label for="generated_key">Erişim anahtarı</label><input class="key-field" id="generated_key" type="text" value="' . $generatedKey . '" readonly onclick="this.select()" onfocus="this.select()">';
-    echo '<button type="button" id="copyKey" class="green">Kopyala</button><small>İlk site girişinde kullanılır. Doğrulama sonrası 30 gün yeniden sorulmaz.</small>';
+    echo '<section class="step" data-step="2"><div class="step-count">AŞAMA 2 / 4</div><h3>Kurulum erişim anahtarı</h3><p>Bu anahtar, Drupal kurulum sihirbazına erişimi korur. Veritabanı ve yönetici hesabı dâhil Drupal kurulumu tamamlandığında koruma otomatik kaldırılır.</p>';
+    echo '<label for="generated_key">Kurulum anahtarı</label><input class="key-field" id="generated_key" type="text" value="' . $generatedKey . '" readonly onclick="this.select()" onfocus="this.select()">';
+    echo '<button type="button" id="copyKey" class="green">Kopyala</button><small>Drupal kurulum sihirbazına ilk girişte kullanılır. Kurulum tamamlanınca anahtar ve koruma otomatik kaldırılır; sonrasında tekrar sorulmaz.</small>';
     echo '<div class="panel"><b>Mevcut dosyalar</b><label><input type="radio" name="overwrite" value="no" checked> Koru</label><label><input type="radio" name="overwrite" value="yes"> Üzerine yaz</label>';
     echo '<label><input type="checkbox" name="remove_installer" value="yes" checked> Kurulum dosyasını sil</label></div>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="1">Geri</button><button type="button" class="next" data-next="3">Kuruluma geç</button></div></section>';
