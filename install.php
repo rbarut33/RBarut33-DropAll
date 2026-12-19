@@ -10,7 +10,6 @@ declare(strict_types=1);
 
 const ARCHIVE_URL = 'https://github.com/rbarut33/RBarut33-DropAll/archive/refs/heads/main.zip';
 const TARGET_DIR = __DIR__;
-const INSTALL_CODE = 'RBarut33'; // Değiştirmek için bu değeri güncelleyin.
 const MAX_ARCHIVE_BYTES = 1024 * 1024 * 1024; // 1 GiB safety limit
 
 session_start();
@@ -48,9 +47,56 @@ function failInstall(string $message, string $archive = '', bool $removeTarget =
     respond('ERROR:0:' . $message, 500);
 }
 
+function runPreflight(): array {
+    $checks = [];
+    $checks[] = ['PHP 8.3 veya üzeri', PHP_VERSION_ID >= 80300, 'Mevcut: ' . PHP_VERSION];
+    $checks[] = ['PHP cURL uzantısı', extension_loaded('curl'), extension_loaded('curl') ? 'Etkin' : 'Etkin değil'];
+    $checks[] = ['PHP ZipArchive uzantısı', class_exists('ZipArchive'), class_exists('ZipArchive') ? 'Etkin' : 'Etkin değil'];
+    $checks[] = ['Güvenli rastgele anahtar üretimi', function_exists('random_bytes'), function_exists('random_bytes') ? 'Destekleniyor' : 'Desteklenmiyor'];
+    $checks[] = ['Oturum desteği', function_exists('session_start'), function_exists('session_start') ? 'Destekleniyor' : 'Desteklenmiyor'];
+    $checks[] = ['Kurulum dizinine yazma izni', is_writable(TARGET_DIR), is_writable(TARGET_DIR) ? 'Yazılabilir' : 'Yazılamıyor'];
+
+    $writeTest = TARGET_DIR . DIRECTORY_SEPARATOR . '.rbarut33-write-test-' . bin2hex(random_bytes(4));
+    $written = @file_put_contents($writeTest, 'ok', LOCK_EX);
+    $writeOk = $written === 2;
+    if (is_file($writeTest)) @unlink($writeTest);
+    $checks[] = ['Dosya oluşturma ve silme testi', $writeOk, $writeOk ? 'Başarılı' : 'Başarısız'];
+
+    $networkOk = false;
+    $networkDetail = 'Bağlantı kurulamadı';
+    if (function_exists('curl_init')) {
+        $ch = curl_init(ARCHIVE_URL);
+        curl_setopt_array($ch, [
+            CURLOPT_NOBODY => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_MAXREDIRS => 5,
+            CURLOPT_CONNECTTIMEOUT => 15,
+            CURLOPT_TIMEOUT => 30,
+            CURLOPT_USERAGENT => 'RBarut33-Drupal-Installer/1.0',
+            CURLOPT_RETURNTRANSFER => true,
+        ]);
+        curl_exec($ch);
+        $networkError = curl_error($ch);
+        $http = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        $networkOk = $http >= 200 && $http < 400;
+        $networkDetail = $networkOk ? 'GitHub bağlantısı başarılı (HTTP ' . $http . ')' : 'HTTP ' . $http . ($networkError !== '' ? ' — ' . $networkError : '');
+    }
+    $checks[] = ['GitHub ZIP bağlantı testi', $networkOk, $networkDetail];
+
+    $ok = true;
+    foreach ($checks as $check) if (!$check[1]) $ok = false;
+    return ['ok' => $ok, 'checks' => $checks];
+}
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    $preflight = runPreflight();
+    if ($preflight['ok'] && empty($_SESSION['install_key'])) {
+        $_SESSION['install_key'] = bin2hex(random_bytes(32));
+    }
     $_SESSION['install_csrf'] = bin2hex(random_bytes(24));
     $csrf = htmlspecialchars($_SESSION['install_csrf'], ENT_QUOTES, 'UTF-8');
+    $generatedKey = htmlspecialchars((string)($_SESSION['install_key'] ?? ''), ENT_QUOTES, 'UTF-8');
     header('Content-Type: text/html; charset=utf-8');
     echo '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Drupal CMS 2.3.1 Kurulumu</title>';
     echo '<style>
@@ -72,16 +118,28 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     small{color:#555}
     @media(max-width:520px){body{width:100%;margin:0;padding:20px 14px}h2{font-size:1.35rem}}
     </style></head><body>';
-    echo '<h2>Drupal CMS 2.3.1 kurulumu</h2><p>GitHub deposundaki hazır dosyalar ZIP içindeki üst klasör atlanarak doğrudan bu dizine çıkarılacaktır.</p>';
-    echo '<p>Kurulum Composer, Git, SSH, PHP CLI veya proc_open kullanmaz. Sunucuda PHP 8.3+, cURL ve ZipArchive gerekir.</p>';
+    echo '<h2>Drupal CMS 2.3.1 kurulumu</h2><p>Kurulum başlamadan önce sunucu gereksinimleri otomatik olarak sınanır. Bütün testler başarılı olursa size özel rastgele erişim anahtarı oluşturulur.</p>';
+    echo '<p>Kurulum Composer, Git, SSH, PHP CLI veya proc_open kullanmaz. ZIP içindeki üst klasör atlanarak dosyalar doğrudan bu dizine çıkarılır.</p>';
+    echo '<h3>Ön kontrol testleri</h3><ul style="padding-left:22px">';
+    foreach ($preflight['checks'] as $check) {
+        echo '<li style="margin:7px 0;color:' . ($check[1] ? '#006400' : '#a00000') . '">' . ($check[1] ? '✓ ' : '✗ ') . htmlspecialchars($check[0] . ': ' . $check[2], ENT_QUOTES, 'UTF-8') . '</li>';
+    }
+    echo '</ul>';
+    if (!$preflight['ok']) echo '<p style="color:#a00000;font-weight:bold">Ön kontroller tamamlanamadı. Eksik gereksinimler düzeltilmeden anahtar oluşturulmaz ve kurulum başlatılamaz.</p>';
+    else echo '<p style="color:#006400;font-weight:bold">Bütün ön kontroller başarılı. Aşağıdaki anahtar bu kurulum için otomatik oluşturuldu.</p>';
     $hasExisting = false;
     foreach (new DirectoryIterator(TARGET_DIR) as $entry) { if (!$entry->isDot() && $entry->getFilename() !== basename(__FILE__)) { $hasExisting = true; break; } }
     echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '">';
-    echo '<label for="install_code">Kurulum kodu</label><input id="install_code" name="install_code" type="password" autocomplete="current-password" required>';
+    if ($preflight['ok']) {
+        echo '<label for="generated_key">Oluşturulan erişim anahtarınız</label><input id="generated_key" type="text" value="' . $generatedKey . '" readonly onclick="this.select()" style="font-family:monospace;font-weight:bold;letter-spacing:1px">';
+        echo '<small>Bu anahtarı güvenli bir yere kaydedin. Kurulum başlatılırken aşağıya aynısını girmeniz istenir. Kurulumdan sonra Drupal ana sayfasına erişim de bu anahtarla korunacaktır.</small>';
+        echo '<label for="install_key">Kurulumu başlatmak için oluşturulan anahtarı tekrar girin</label><input id="install_key" name="install_key" type="password" autocomplete="off" required>';
+    }
     echo '<label for="overwrite">' . ($hasExisting ? '<b>Bu dizinde mevcut dosyalar var.</b> Aynı adlı dosyaların üzerine yazılmasına izin verilsin mi?' : 'Mevcut dosyaların üzerine yazma izni') . '</label><select id="overwrite" name="overwrite" style="display:block;width:100%;padding:12px;margin:8px 0 16px;font:inherit"><option value="no" selected>Hayır, mevcut dosyaları koru</option><option value="yes">Evet, aynı adlı dosyaların üzerine yaz</option></select>';
     echo '<label style="display:block;margin:8px 0 16px"><input type="checkbox" name="remove_installer" value="yes" checked> Kurulum tamamlanınca install.php dosyasını otomatik sil</label>';
     echo '<div class="stage">İndirme</div><div class="track"><div class="fill" id="downloadBar"></div></div><div class="stage">Dosyaları çıkarma</div><div class="track"><div class="fill" id="extractBar"></div></div><div class="stage">Son kontrol</div><div class="track"><div class="fill" id="verifyBar"></div></div>';
-    echo '<button id="start" type="submit">Kurulumu başlat</button></form>';
+    if ($preflight['ok']) echo '<button id="start" type="submit">Anahtarı doğrula ve kurulumu başlat</button>';
+    echo '</form>';
     echo '<pre id="log">Kurulum başlatılmaya hazır.</pre>';
     echo '<script>
     const form=document.getElementById("installer"),log=document.getElementById("log"),btn=document.getElementById("start");
@@ -124,8 +182,18 @@ if (empty($_SESSION['install_csrf']) || !hash_equals($_SESSION['install_csrf'], 
     respond('ERROR:0:Oturum doğrulanamadı. Sayfayı yenileyip tekrar deneyin.', 403);
 }
 unset($_SESSION['install_csrf']);
-$installCode = (string)($_POST['install_code'] ?? '');
-if (!hash_equals(INSTALL_CODE, $installCode)) respond('ERROR:0:Kurulum kodu hatalı.', 403);
+$installKey = (string)($_POST['install_key'] ?? '');
+$sessionKey = (string)($_SESSION['install_key'] ?? '');
+if ($sessionKey === '' || $installKey === '' || !hash_equals($sessionKey, $installKey)) {
+    respond('ERROR:0:Oluşturulan erişim anahtarı hatalı. Sayfayı yenileyip anahtarı tekrar kontrol edin.', 403);
+}
+$preflight = runPreflight();
+if (!$preflight['ok']) {
+    $failed = [];
+    foreach ($preflight['checks'] as $check) if (!$check[1]) $failed[] = $check[0] . ': ' . $check[2];
+    respond('ERROR:0:Kurulum ön testleri başarısız: ' . implode(' | ', $failed), 500);
+}
+unset($_SESSION['install_key']);
 $allowOverwrite = (($_POST['overwrite'] ?? 'no') === 'yes');
 $removeInstaller = (($_POST['remove_installer'] ?? '') === 'yes');
 if (PHP_VERSION_ID < 80300) respond('ERROR:0:Drupal CMS 2.3.1 için PHP 8.3 veya üzeri gereklidir.', 500);
@@ -281,6 +349,15 @@ foreach ($required as $index => $file) {
 }
 
 progress('EXTRACT', 100, 'Arşiv kapatıldı; dosyalar diske yazıldı ve kontrol edildi');
+
+// Erişim anahtarının kendisi depoda tutulmaz; yalnızca SHA-256 özeti web kökünün bir üst dizinine yazılır.
+$accessHash = hash('sha256', $installKey);
+$accessConfig = TARGET_DIR . DIRECTORY_SEPARATOR . '.rbarut33-access.php';
+$configContent = "<?php\n// RBarut33 generated access-key hash. Do not remove while the site is protected.\nreturn '" . $accessHash . "';\n";
+if (@file_put_contents($accessConfig, $configContent, LOCK_EX) === false) {
+    failInstall('Erişim anahtarı yapılandırması kaydedilemedi. Dizin yazma izinlerini kontrol edin.');
+}
+@chmod($accessConfig, 0600);
 $selfDeleted = $removeInstaller ? @unlink(__FILE__) : false;
 progress('DONE', 100, 'Drupal CMS 2.3.1 dosyaları doğrudan hedef dizine kuruldu.');
 respond('SUCCESS:100:Kurulum tamamlandı. Alan adının belge kökünü ' . TARGET_DIR . '/web klasörüne yönlendirin. Kurulum dosyasının otomatik silinmesi: ' . ($removeInstaller ? ($selfDeleted ? 'başarılı' : 'başarısız; install.php dosyasını elle silin.') : 'kullanıcı tercihine göre dosya bırakıldı'));
