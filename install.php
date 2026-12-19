@@ -102,52 +102,69 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<style>
     *,*::before,*::after{box-sizing:border-box}
     html{min-height:100%;background:#FAF3E0}
-    body{font-family:Georgia,"Times New Roman",serif;font-size:16px;line-height:1.55;max-width:760px;width:calc(100% - 32px);margin:28px auto;padding:24px 18px;color:#29231f;background:#FAF3E0}
-    h1,h2,h3{color:#800020;line-height:1.25}
-    p,label{display:block;margin:10px 0}
-    form{width:100%;margin:20px 0}
-    input,select,textarea,button{display:block;width:100%;max-width:100%;min-height:46px;margin:8px 0 16px;padding:12px;border:1px solid #b9a98c;border-radius:7px;font:inherit;color:#29231f;background:#fffdf7}
+    body{font-family:Georgia,"Times New Roman",serif;font-size:16px;line-height:1.5;width:min(100% - 24px,680px);margin:20px auto;padding:20px 16px;color:#29231f;background:#FAF3E0}
+    h1,h2,h3{color:#800020;line-height:1.25;margin:0 0 12px}
+    p{margin:9px 0 14px}
+    form{width:100%;margin:0}
+    .step{display:none}
+    .step.active{display:block}
+    .step-count{font-size:13px;color:#665b50;margin-bottom:10px}
+    .panel{padding:15px;border:1px solid #e8c98a;border-radius:10px;background:#fffaf0;margin:12px 0}
+    .actions{display:flex;gap:10px;margin-top:18px}
+    .actions button{flex:1}
+    input,select,button{display:block;width:100%;max-width:100%;min-height:46px;margin:8px 0 14px;padding:11px;border:1px solid #b9a98c;border-radius:7px;font:inherit;color:#29231f;background:#fffdf7}
     input[type=checkbox]{display:inline-block;width:20px;min-height:20px;margin:0 8px 0 0;padding:0;vertical-align:middle;accent-color:#006400}
     button{background:#800020;color:#fff;border:0;font-weight:700;cursor:pointer}
-    button:hover{background:#600018}
+    button.secondary{background:#6c6259}
+    button.green{background:#006400}
     button:disabled{opacity:.55;cursor:wait}
-    .stage{margin:18px 0 8px;font-weight:700;color:#006400}
-    .track{height:12px;background:#e8c98a;border-radius:20px;overflow:hidden}
+    .check-list{padding-left:22px;margin:12px 0}
+    .check-list li{margin:7px 0}
+    .stage{margin:15px 0 6px;font-weight:700;color:#006400}
+    .track{height:10px;background:#e8c98a;border-radius:20px;overflow:hidden}
     .fill{height:100%;width:0;background:#006400;transition:width .15s}
-    pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#fffaf0;border:1px solid #e8c98a;padding:14px;border-radius:7px;min-height:120px;max-height:360px;overflow:auto;font-size:13px}
+    pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#fffaf0;border:1px solid #e8c98a;padding:12px;border-radius:7px;min-height:80px;max-height:220px;overflow:auto;font-size:12px}
     small{color:#555}
-    @media(max-width:520px){body{width:100%;margin:0;padding:20px 14px}h2{font-size:1.35rem}}
+    .key-field{font-family:monospace;font-weight:bold;letter-spacing:.5px}
+    @media(max-width:520px){body{width:100%;margin:0;padding:16px 12px}.panel{padding:12px}.actions{gap:8px}.actions button{padding:10px 7px;font-size:14px}}
     </style></head><body>';
-    echo '<h2>Drupal CMS 2.3.1 kurulumu</h2><p>Kurulum başlamadan önce sunucu gereksinimleri otomatik olarak sınanır. Bütün testler başarılı olursa size özel rastgele erişim anahtarı oluşturulur.</p>';
-    echo '<p>Kurulum Composer, Git, SSH, PHP CLI veya proc_open kullanmaz. ZIP içindeki üst klasör atlanarak dosyalar doğrudan bu dizine çıkarılır.</p>';
-    echo '<h3>Ön kontrol testleri</h3><ul style="padding-left:22px">';
+    echo '<h2>Drupal CMS 2.3.1 kurulumu</h2><p>Kurulum aracı parola korumasına sahip değildir. Burada oluşturulan anahtar yalnızca kurulum tamamlandıktan sonra <code>web/index.php</code> ana sayfasına erişimi korumak içindir.</p>';
+    echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '">';
+    echo '<section class="step active" data-step="1"><div class="step-count">AŞAMA 1 / 4</div><h3>Sunucu ön kontrolleri</h3><p>Önce sunucunun kurulum için gerekli koşulları sağlayıp sağlamadığı kontrol edilir.</p><ul class="check-list">';
     foreach ($preflight['checks'] as $check) {
-        echo '<li style="margin:7px 0;color:' . ($check[1] ? '#006400' : '#a00000') . '">' . ($check[1] ? '✓ ' : '✗ ') . htmlspecialchars($check[0] . ': ' . $check[2], ENT_QUOTES, 'UTF-8') . '</li>';
+        echo '<li style="color:' . ($check[1] ? '#006400' : '#a00000') . '">' . ($check[1] ? '✓ ' : '✗ ') . htmlspecialchars($check[0] . ': ' . $check[2], ENT_QUOTES, 'UTF-8') . '</li>';
     }
     echo '</ul>';
-    if (!$preflight['ok']) echo '<p style="color:#a00000;font-weight:bold">Ön kontroller tamamlanamadı. Eksik gereksinimler düzeltilmeden anahtar oluşturulmaz ve kurulum başlatılamaz.</p>';
-    else echo '<p style="color:#006400;font-weight:bold">Bütün ön kontroller başarılı. Aşağıdaki anahtar bu kurulum için otomatik oluşturuldu.</p>';
-    $hasExisting = false;
-    foreach (new DirectoryIterator(TARGET_DIR) as $entry) { if (!$entry->isDot() && $entry->getFilename() !== basename(__FILE__)) { $hasExisting = true; break; } }
-    echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '">';
-    if ($preflight['ok']) {
-        echo '<label for="generated_key">Oluşturulan erişim anahtarınız</label><input id="generated_key" type="text" value="' . $generatedKey . '" readonly onclick="this.select()" onfocus="this.select()" style="font-family:monospace;font-weight:bold;letter-spacing:1px">';
-        echo '<button type="button" id="copyKey" style="background:#006400">Tümünü Kopyala</button>';
-        echo '<small>Bu anahtarı şimdi kopyalayıp güvenli bir yere kaydedin. Kurulum ekranında tekrar girmeniz gerekmez. Dosyalar aktarıldıktan sonra ana sayfadaki index.php bu anahtarı isteyecek; anahtarı bilmeyen kişiler siteye erişemeyecektir.</small>';
+    if (!$preflight['ok']) {
+        echo '<p style="color:#a00000;font-weight:bold">Ön kontroller tamamlanamadı. Eksik koşulları düzelttikten sonra sayfayı yenileyin.</p>';
+    } else {
+        echo '<p style="color:#006400;font-weight:bold">Bütün ön kontroller başarılı.</p><button type="button" class="next" data-next="2">İleri</button>';
     }
-    echo '<label for="overwrite">' . ($hasExisting ? '<b>Bu dizinde mevcut dosyalar var.</b> Aynı adlı dosyaların üzerine yazılmasına izin verilsin mi?' : 'Mevcut dosyaların üzerine yazma izni') . '</label><select id="overwrite" name="overwrite" style="display:block;width:100%;padding:12px;margin:8px 0 16px;font:inherit"><option value="no" selected>Hayır, mevcut dosyaları koru</option><option value="yes">Evet, aynı adlı dosyaların üzerine yaz</option></select>';
-    echo '<label style="display:block;margin:8px 0 16px"><input type="checkbox" name="remove_installer" value="yes" checked> Kurulum tamamlanınca install.php dosyasını otomatik sil</label>';
-    echo '<div class="stage">İndirme</div><div class="track"><div class="fill" id="downloadBar"></div></div><div class="stage">Dosyaları çıkarma</div><div class="track"><div class="fill" id="extractBar"></div></div><div class="stage">Son kontrol</div><div class="track"><div class="fill" id="verifyBar"></div></div>';
-    if ($preflight['ok']) echo '<button id="start" type="submit">Anahtarı doğrula ve kurulumu başlat</button>';
+    echo '</section>';
+    echo '<section class="step" data-step="2"><div class="step-count">AŞAMA 2 / 4</div><h3>Ana sayfa erişim anahtarı</h3><p>Bu anahtar kurulum aracının parolası değildir. Kurulum tamamlandıktan sonra yalnızca <code>web/index.php</code> üzerinden siteye giriş yapabilmeniz için kullanılır.</p>';
+    echo '<label for="generated_key">Site erişim anahtarınız</label><input class="key-field" id="generated_key" type="text" value="' . $generatedKey . '" readonly onclick="this.select()" onfocus="this.select()">';
+    echo '<button type="button" id="copyKey" class="green">Anahtarı kopyala</button><small>Anahtarı güvenli bir yere kaydedin. Kurulumdan sonra ana sayfa bu anahtarı isteyecektir. Anahtarı bilmeyen kişiler siteye giriş yapamaz.</small>';
+    echo '<div class="panel"><label for="overwrite">' . ($hasExisting ? '<b>Bu dizinde mevcut dosyalar var.</b> Aynı adlı dosyaların üzerine yazılmasına izin verilsin mi?' : 'Mevcut dosyaların üzerine yazma izni') . '</label><select id="overwrite" name="overwrite"><option value="no" selected>Hayır, mevcut dosyaları koru</option><option value="yes">Evet, aynı adlı dosyaların üzerine yaz</option></select>';
+    echo '<label><input type="checkbox" name="remove_installer" value="yes" checked> Kurulum tamamlanınca install.php dosyasını otomatik sil</label></div>';
+    echo '<div class="actions"><button type="button" class="secondary back" data-back="1">Geri</button><button type="button" class="next" data-next="3">Kuruluma geç</button></div></section>';
+    echo '<section class="step" data-step="3"><div class="step-count">AŞAMA 3 / 4</div><h3>Dosyaların aktarılması</h3><p>İndirme, dosyaları çıkarma ve temel dosya doğrulama işlemleri sırayla yürütülür. Bu aşamada sayfayı kapatmayın.</p>';
+    echo '<div class="stage">1. ZIP arşivini indirme</div><div class="track"><div class="fill" id="downloadBar"></div></div><div class="stage">2. Dosyaları hedef dizine çıkarma</div><div class="track"><div class="fill" id="extractBar"></div></div><div class="stage">3. Temel dosyaları doğrulama</div><div class="track"><div class="fill" id="verifyBar"></div></div>';
+    echo '<div class="actions"><button type="button" class="secondary back" data-back="2" id="backToOptions">Geri</button><button id="start" type="submit">Kurulumu başlat</button></div><pre id="log">Kurulum başlatılmaya hazır.</pre></section>';
+    echo '<section class="step" data-step="4"><div class="step-count">AŞAMA 4 / 4</div><h3 style="color:#006400">Kurulum tamamlandı</h3><p>Drupal dosyaları hedef dizine aktarıldı ve site erişim anahtarı kaydedildi. Şimdi ana sayfaya yönlendiriliyorsunuz.</p><button type="button" id="goSite">Siteye geç</button></section>';
     echo '</form>';
-    echo '<pre id="log">Kurulum başlatılmaya hazır.</pre>';
     echo '<script>
     const form=document.getElementById("installer"),log=document.getElementById("log"),btn=document.getElementById("start");
+    const steps=[...document.querySelectorAll(".step")];
     const bars={DOWNLOAD:document.getElementById("downloadBar"),EXTRACT:document.getElementById("extractBar"),VERIFY:document.getElementById("verifyBar")};
     const copyButton=document.getElementById("copyKey"),keyField=document.getElementById("generated_key");
-    if(copyButton&&keyField){copyButton.addEventListener("click",async()=>{try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(keyField.value);}else{const temp=document.createElement("textarea");temp.value=keyField.value;temp.setAttribute("readonly","");temp.style.position="fixed";temp.style.opacity="0";document.body.appendChild(temp);temp.select();temp.setSelectionRange(0,temp.value.length);const copied=document.execCommand("copy");temp.remove();if(!copied)throw new Error("Kopyalama desteklenmiyor");}copyButton.textContent="Kopyalandı";}catch(err){keyField.focus();keyField.select();keyField.setSelectionRange(0,keyField.value.length);addLine("Otomatik kopyalama kullanılamadı. Anahtar seçildi; cihazınızın Kopyala komutunu kullanın.");}});}
-    function addLine(s){log.textContent+=s+"\\n";log.scrollTop=log.scrollHeight;}
-    form.addEventListener("submit",async e=>{e.preventDefault();btn.disabled=true;log.textContent="Sunucuya bağlanılıyor.\\n";
+    function showStep(n){steps.forEach(s=>s.classList.toggle("active",Number(s.dataset.step)===n));window.scrollTo({top:0,behavior:"smooth"});}
+    document.querySelectorAll(".next").forEach(b=>b.addEventListener("click",()=>showStep(Number(b.dataset.next))));
+    document.querySelectorAll(".back").forEach(b=>b.addEventListener("click",()=>showStep(Number(b.dataset.back))));
+    function addLine(s){if(log){log.textContent+=s+"\\n";log.scrollTop=log.scrollHeight;}}
+    if(copyButton&&keyField){copyButton.addEventListener("click",async()=>{try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(keyField.value);}else{keyField.focus();keyField.select();keyField.setSelectionRange(0,keyField.value.length);if(!document.execCommand("copy"))throw new Error("Kopyalama desteklenmiyor");}copyButton.textContent="Kopyalandı";}catch(err){keyField.focus();keyField.select();keyField.setSelectionRange(0,keyField.value.length);addLine("Anahtar seçildi. Cihazınızın Kopyala komutunu kullanın.");}});}
+    function goToSite(){window.location.href=new URL("web/",window.location.href).href;}
+    document.getElementById("goSite").addEventListener("click",goToSite);
+    form.addEventListener("submit",async e=>{e.preventDefault();if(!btn)return;btn.disabled=true;document.getElementById("backToOptions").disabled=true;log.textContent="Sunucuya bağlanılıyor.\\n";
       try{
         const r=await fetch(location.href,{method:"POST",body:new FormData(form),cache:"no-store"});
         if(!r.body)throw new Error("Sunucu canlı çıktı akışını desteklemiyor.");
@@ -160,16 +177,15 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             if(!line)continue;
             const p=line.split(":");const stage=p[0],pct=Math.max(0,Math.min(100,Number(p[1])||0)),detail=p.slice(2).join(":");
             if(bars[stage]){bars[stage].style.width=pct+"%";addLine((stage==="DOWNLOAD"?"İndirme":stage==="EXTRACT"?"Dosyaları çıkarma":"Son kontrol")+": "+pct+"% — "+detail);}
-            else {addLine(line);if(stage==="SUCCESS")success=true;}
+            else{addLine(line);if(stage==="SUCCESS")success=true;if(stage==="ERROR")success=false;}
           }
         }
-        if(pending){addLine(pending);if(pending.startsWith("SUCCESS:"))success=true;}
-        if(!r.ok||!success){addLine("İşlem başarıyla tamamlandığı doğrulanamadı. Yukarıdaki hata/sonuç satırını kontrol edin.");btn.disabled=false;}
-        else {addLine("Sunucu yanıtı tamamlandı. Kurulum sonucu doğrulandı.");}
-      }catch(err){addLine("HATA: "+err.message);btn.disabled=false;}
+        if(pending){addLine(pending);if(pending.startsWith("SUCCESS:"))success=true;if(pending.startsWith("ERROR:"))success=false;}
+        if(!r.ok||!success){addLine("Kurulum tamamlanamadı. Hata satırını inceleyin.");btn.disabled=false;document.getElementById("backToOptions").disabled=false;}
+        else{showStep(4);setTimeout(goToSite,2500);}
+      }catch(err){addLine("HATA: "+err.message);btn.disabled=false;document.getElementById("backToOptions").disabled=false;}
     });
-    </script></html>';
-    exit;
+    </script></html>';    exit;
 }
 
 ignore_user_abort(true);
