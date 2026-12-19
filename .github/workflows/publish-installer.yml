@@ -1,0 +1,25 @@
+name: Publish installer release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/publish-installer.yml
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Publish install.php as a release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1 install.php \
+            --title "Kurulum Aracı v1" \
+            --notes "RBarut33-DropAll bağımsız PHP kurulum aracı."
