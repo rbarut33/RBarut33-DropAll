@@ -131,9 +131,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     foreach (new DirectoryIterator(TARGET_DIR) as $entry) { if (!$entry->isDot() && $entry->getFilename() !== basename(__FILE__)) { $hasExisting = true; break; } }
     echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '">';
     if ($preflight['ok']) {
-        echo '<label for="generated_key">Oluşturulan erişim anahtarınız</label><input id="generated_key" type="text" value="' . $generatedKey . '" readonly onclick="this.select()" style="font-family:monospace;font-weight:bold;letter-spacing:1px">';
-        echo '<small>Bu anahtarı güvenli bir yere kaydedin. Kurulum başlatılırken aşağıya aynısını girmeniz istenir. Kurulumdan sonra Drupal ana sayfasına erişim de bu anahtarla korunacaktır.</small>';
-        echo '<label for="install_key">Kurulumu başlatmak için oluşturulan anahtarı tekrar girin</label><input id="install_key" name="install_key" type="password" autocomplete="off" required>';
+        echo '<label for="generated_key">Oluşturulan erişim anahtarınız</label><input id="generated_key" type="text" value="' . $generatedKey . '" readonly onclick="this.select()" onfocus="this.select()" style="font-family:monospace;font-weight:bold;letter-spacing:1px">';
+        echo '<button type="button" id="copyKey" style="background:#006400">Tümünü Kopyala</button>';
+        echo '<small>Bu anahtarı şimdi kopyalayıp güvenli bir yere kaydedin. Kurulum ekranında tekrar girmeniz gerekmez. Dosyalar aktarıldıktan sonra ana sayfadaki index.php bu anahtarı isteyecek; anahtarı bilmeyen kişiler siteye erişemeyecektir.</small>';
     }
     echo '<label for="overwrite">' . ($hasExisting ? '<b>Bu dizinde mevcut dosyalar var.</b> Aynı adlı dosyaların üzerine yazılmasına izin verilsin mi?' : 'Mevcut dosyaların üzerine yazma izni') . '</label><select id="overwrite" name="overwrite" style="display:block;width:100%;padding:12px;margin:8px 0 16px;font:inherit"><option value="no" selected>Hayır, mevcut dosyaları koru</option><option value="yes">Evet, aynı adlı dosyaların üzerine yaz</option></select>';
     echo '<label style="display:block;margin:8px 0 16px"><input type="checkbox" name="remove_installer" value="yes" checked> Kurulum tamamlanınca install.php dosyasını otomatik sil</label>';
@@ -144,6 +144,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<script>
     const form=document.getElementById("installer"),log=document.getElementById("log"),btn=document.getElementById("start");
     const bars={DOWNLOAD:document.getElementById("downloadBar"),EXTRACT:document.getElementById("extractBar"),VERIFY:document.getElementById("verifyBar")};
+    const copyButton=document.getElementById("copyKey"),keyField=document.getElementById("generated_key");
+    if(copyButton&&keyField){copyButton.addEventListener("click",async()=>{try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(keyField.value);}else{const temp=document.createElement("textarea");temp.value=keyField.value;temp.setAttribute("readonly","");temp.style.position="fixed";temp.style.opacity="0";document.body.appendChild(temp);temp.select();temp.setSelectionRange(0,temp.value.length);const copied=document.execCommand("copy");temp.remove();if(!copied)throw new Error("Kopyalama desteklenmiyor");}copyButton.textContent="Kopyalandı";}catch(err){keyField.focus();keyField.select();keyField.setSelectionRange(0,keyField.value.length);addLine("Otomatik kopyalama kullanılamadı. Anahtar seçildi; cihazınızın Kopyala komutunu kullanın.");}});}
     function addLine(s){log.textContent+=s+"\\n";log.scrollTop=log.scrollHeight;}
     form.addEventListener("submit",async e=>{e.preventDefault();btn.disabled=true;log.textContent="Sunucuya bağlanılıyor.\\n";
       try{
@@ -182,10 +184,9 @@ if (empty($_SESSION['install_csrf']) || !hash_equals($_SESSION['install_csrf'], 
     respond('ERROR:0:Oturum doğrulanamadı. Sayfayı yenileyip tekrar deneyin.', 403);
 }
 unset($_SESSION['install_csrf']);
-$installKey = (string)($_POST['install_key'] ?? '');
-$sessionKey = (string)($_SESSION['install_key'] ?? '');
-if ($sessionKey === '' || $installKey === '' || !hash_equals($sessionKey, $installKey)) {
-    respond('ERROR:0:Oluşturulan erişim anahtarı hatalı. Sayfayı yenileyip anahtarı tekrar kontrol edin.', 403);
+$installKey = (string)($_SESSION['install_key'] ?? '');
+if ($installKey === '' || !preg_match('/^[a-f0-9]{64}$/', $installKey)) {
+    respond('ERROR:0:Kurulum erişim anahtarı oturumda bulunamadı. Sayfayı yenileyip yeniden deneyin.', 403);
 }
 $preflight = runPreflight();
 if (!$preflight['ok']) {
