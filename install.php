@@ -9,7 +9,7 @@ declare(strict_types=1);
 
 const INSTALL_PASSWORD_SHA256 = '8a7f7c5b5f27c267af2b989bb7b339080a18a9d9166aeab4b8564b20c58a65b1';
 const ARCHIVE_URL = 'https://github.com/rbarut33/RBarut33-DropAll/archive/refs/heads/main.zip';
-const TARGET_DIR = __DIR__ . '/drupal-cms';
+const TARGET_DIR = __DIR__;
 const MAX_ARCHIVE_BYTES = 1024 * 1024 * 1024; // 1 GiB safety limit
 
 session_start();
@@ -43,7 +43,7 @@ function removeTree(string $path): void {
 
 function failInstall(string $message, string $archive = '', bool $removeTarget = false): never {
     if ($archive !== '' && is_file($archive)) @unlink($archive);
-    if ($removeTarget && is_dir(TARGET_DIR)) removeTree(TARGET_DIR);
+    if ($removeTarget) { /* Kök dizindeki mevcut dosyalar korunur; başarısız kurulumda yalnızca bu işlemde oluşturulan dosyalar ayrıca temizlenmelidir. */ }
     respond('ERROR:0:' . $message, 500);
 }
 
@@ -53,9 +53,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     header('Content-Type: text/html; charset=utf-8');
     echo '<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Drupal CMS 2.3.1 Kurulumu</title>';
     echo '<style>body{font:16px system-ui;max-width:720px;margin:35px auto;padding:0 16px;color:#222}input,button{font:inherit;padding:12px;width:100%;box-sizing:border-box;margin:8px 0}button{background:#800020;color:white;border:0;border-radius:6px}pre{white-space:pre-wrap;background:#f3f3f3;padding:14px;border-radius:6px;min-height:100px}small{color:#555}</style>';
-    echo '<h2>Drupal CMS 2.3.1 kurulumu</h2><p>GitHub deposundaki hazır dosyalar ZIP olarak indirilip <b>drupal-cms</b> klasörüne açılacaktır.</p>';
+    echo '<h2>Drupal CMS 2.3.1 kurulumu</h2><p>GitHub deposundaki hazır dosyalar ZIP içindeki üst klasör atlanarak doğrudan bu dizine çıkarılacaktır.</p>';
     echo '<p>Kurulum Composer, Git, SSH, PHP CLI veya proc_open kullanmaz. Sunucuda PHP 8.3+, cURL ve ZipArchive gerekir.</p>';
-    echo '<p><b>Önemli:</b> drupal-cms klasörü zaten varsa işlem durur; mevcut dosyalar silinmez veya üzerine yazılmaz.</p>';
+    echo '<p><b>Önemli:</b> Dizin içinde Drupal dosyaları veya aynı adlı dosyalar varsa işlem durur; mevcut dosyalar korunur.</p>';
     echo '<form id="installer"><input type="hidden" name="csrf" value="' . $csrf . '"><label>Tek kullanımlık kurulum parolası</label><input type="password" name="password" required autocomplete="off"><button id="start" type="submit">Kurulumu başlat</button></form>';
     echo '<pre id="log">Kurulum başlatılmaya hazır.</pre><script>
     const form=document.getElementById("installer"),log=document.getElementById("log"),btn=document.getElementById("start");
@@ -96,7 +96,7 @@ if (PHP_VERSION_ID < 80300) respond('ERROR:0:Drupal CMS 2.3.1 için PHP 8.3 veya
 if (!extension_loaded('curl')) respond('ERROR:0:Sunucuda PHP cURL uzantısı etkin değil.', 500);
 if (!class_exists('ZipArchive')) respond('ERROR:0:Sunucuda PHP ZipArchive uzantısı etkin değil.', 500);
 if (!is_writable(__DIR__)) respond('ERROR:0:Kurulum dizinine yazma izni yok.', 500);
-if (file_exists(TARGET_DIR)) respond('ERROR:0:drupal-cms klasörü zaten var. Hiçbir dosyaya dokunulmadı.', 409);
+foreach (['web', 'vendor', 'composer.json', 'composer.lock'] as $marker) { if (file_exists(TARGET_DIR . DIRECTORY_SEPARATOR . $marker)) respond('ERROR:0:Bu dizinde Drupal dosyaları zaten bulunuyor. Hiçbir dosyaya dokunulmadı.', 409); }
 
 $archive = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'rbarut33-drupal-' . bin2hex(random_bytes(8)) . '.zip';
 $out = @fopen($archive, 'wb');
@@ -147,11 +147,6 @@ if (!$zip->numFiles) {
     failInstall('ZIP arşivi boş.', $archive);
 }
 
-if (!@mkdir(TARGET_DIR, 0755, true)) {
-    $zip->close();
-    failInstall('drupal-cms klasörü oluşturulamadı.', $archive);
-}
-
 $total = $zip->numFiles;
 $lastExtractPct = -1;
 for ($i = 0; $i < $total; $i++) {
@@ -179,6 +174,11 @@ for ($i = 0; $i < $total; $i++) {
 
     $destination = TARGET_DIR . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
     $isDirectory = str_ends_with($name, '/');
+    if (!$isDirectory && $relative === 'install.php') continue;
+    if (!$isDirectory && file_exists($destination)) {
+        $zip->close();
+        failInstall('Hedef dizinde aynı adlı dosya zaten var: ' . $relative . '. Mevcut dosyalar korunmuştur.', $archive);
+    }
     if ($isDirectory) {
         if (!is_dir($destination) && !@mkdir($destination, 0755, true)) {
             $zip->close();
@@ -231,5 +231,5 @@ foreach ($required as $file) {
 
 progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı');
 $selfDeleted = @unlink(__FILE__);
-progress('DONE', 100, 'Drupal CMS 2.3.1 dosyaları drupal-cms klasörüne kuruldu.');
+progress('DONE', 100, 'Drupal CMS 2.3.1 dosyaları doğrudan hedef dizine kuruldu.');
 respond('SUCCESS:100:Kurulum tamamlandı. Alan adının belge kökünü ' . TARGET_DIR . '/web klasörüne yönlendirin. Kurulum dosyasının otomatik silinmesi: ' . ($selfDeleted ? 'başarılı' : 'başarısız; install.php dosyasını elle silin.'));
