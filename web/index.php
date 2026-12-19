@@ -49,7 +49,7 @@ if (!hash_equals($expected_access_cookie, $provided_access_cookie)) {
         'path' => '/',
         'secure' => $is_https,
         'httponly' => true,
-        'samesite' => 'Strict',
+        'samesite' => 'Lax',
       ]);
       setcookie('rbarut33_access_csrf', '', [
         'expires' => time() - 3600,
