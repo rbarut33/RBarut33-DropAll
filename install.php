@@ -67,7 +67,8 @@ function runPreflight(): array {
     $checks[] = ['Yayın dizininde bulunma', $isSiteDocumentRoot, $rootDetail];
     $checks[] = ['PHP 8.3 veya üzeri', PHP_VERSION_ID >= 80300, 'Mevcut: ' . PHP_VERSION];
     $checks[] = ['PHP cURL uzantısı', extension_loaded('curl'), extension_loaded('curl') ? 'Etkin' : 'Etkin değil'];
-    $checks[] = ['PHP ZipArchive uzantısı', class_exists('ZipArchive'), class_exists('ZipArchive') ? 'Etkin' : 'Etkin değil'];
+    $needsZip = empty($_SESSION['repair_mode']);
+    $checks[] = ['PHP ZipArchive uzantısı', !$needsZip || class_exists('ZipArchive'), $needsZip ? (class_exists('ZipArchive') ? 'Etkin' : 'Etkin değil') : 'Eksik dosya kontrolünde gerekli değil'];
     $checks[] = ['Güvenli rastgele anahtar üretimi', function_exists('random_bytes'), function_exists('random_bytes') ? 'Destekleniyor' : 'Desteklenmiyor'];
     $checks[] = ['Oturum desteği', function_exists('session_start'), function_exists('session_start') ? 'Destekleniyor' : 'Desteklenmiyor'];
     $checks[] = ['Kurulum dizinine yazma izni', is_writable(TARGET_DIR), is_writable(TARGET_DIR) ? 'Yazılabilir' : 'Yazılamıyor'];
@@ -211,7 +212,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<div class="panel"><b>Mevcut dosyalar</b><p>Mevcut dosyalar korunur. Yalnızca eksik dosyalar aktarılır; üzerine yazma seçeneği bulunmaz.</p>';
     echo '<label><input type="checkbox" name="remove_installer" value="yes" checked> Kurulum dosyasını sil</label></div>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="1">Geri</button><button type="button" class="next" data-next="3">Kuruluma geç</button></div></section>';
-    echo '<section class="step" data-step="3"><div class="step-count">AŞAMA 3 / 4</div><h3>Dosyaların kontrolü ve aktarılması</h3><p>GitHub deposundaki dosya listesi incelenir. Sunucuda zaten bulunan dosyalar atlanır; yalnızca eksik dosyalar tek tek indirilir. Mevcut dosyaların üzerine yazılmaz. Bu aşamada sayfayı kapatmayın.</p>';
+    echo '<section class="step" data-step="3"><div class="step-count">AŞAMA 3 / 4</div><h3>Dosyaların kontrolü ve aktarılması</h3>';
+    if (!empty($_SESSION['repair_mode'])) {
+        echo '<p>GitHub deposundaki dosya listesi incelenir. Sunucuda zaten bulunan dosyalar atlanır; yalnızca eksik dosyalar tek tek indirilir. Mevcut dosyaların üzerine yazılmaz. Bu aşamada sayfayı kapatmayın.</p>';
+    } else {
+        echo '<p>İlk kurulum için tam Drupal paketi hosting sunucusuna indirilir ve hedef dizine çıkarılır. Hedefte zaten bulunan dosyalar korunur; mevcut dosyaların üzerine yazılmaz.</p>';
+    }
     echo '<div class="progress-summary" id="progressSummary"><strong id="currentProgress">Henüz başlamadı · %0</strong><span id="currentDetail">Kurulum başlatıldığında işlem durumu burada sabit olarak gösterilir.</span></div>';
     echo '<div class="stage"><span>1. Paket veya eksik dosyaları indirme</span><span class="stage-percent" id="downloadPct">%0</span></div><div class="track"><div class="fill" id="downloadBar"></div></div><div class="stage"><span>2. Dosyaları hedef dizine yerleştirme</span><span class="stage-percent" id="extractPct">%0</span></div><div class="track"><div class="fill" id="extractBar"></div></div><div class="stage"><span>3. Temel dosyaları doğrulama</span><span class="stage-percent" id="verifyPct">%0</span></div><div class="track"><div class="fill" id="verifyBar"></div></div>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="2" id="backToOptions">Geri</button><button id="start" type="submit">Kurulumu başlat</button></div><div class="log-head"><b>İşlem kayıtları</b><button type="button" id="copyLogs" class="secondary">Hata kayıtlarını kopyala</button></div><pre id="log">Kurulum başlatılmaya hazır.</pre></section>';
