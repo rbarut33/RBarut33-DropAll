@@ -1,0 +1,299 @@
+{
+    "$schema": "./software.schema.json",
+    "software": [
+        {
+            "name": "RoadRunner",
+            "alias": "rr",
+            "binary": {
+                "name": "rr",
+                "pattern": "/^(roadrunner|rr)(?:\\.exe)?$/",
+                "version-command": "--version"
+            },
+            "homepage": "https://roadrunner.dev",
+            "description": "High-performance PHP application server, load-balancer and process manager written in Golang",
+            "repositories": [
+                {
+                    "type": "github",
+                    "uri": "roadrunner-server/roadrunner",
+                    "asset-pattern": "/^roadrunner-.*/"
+                }
+            ]
+        },
+        {
+            "name": "Velox",
+            "alias": "velox",
+            "binary": {
+                "name": "vx",
+                "version-command": "--version"
+            },
+            "homepage": "https://roadrunner.dev",
+            "description": "Automated build system for the RoadRunner with custom plugins",
+            "repositories": [
+                {
+                    "type": "github",
+                    "uri": "roadrunner-server/velox"
+                }
+            ]
+        },
+        {
+            "name": "Temporal",
+            "alias": "temporal",
+            "description": "Temporal SDK",
+            "homepage": "https://temporal.io",
+            "repositories": [
+                {
+                    "type": "github",
+                    "uri": "temporalio/cli",
+                    "asset-pattern": "/^temporal_cli_.*/"
+                }
+            ],
+            "binary": {
+                "name": "temporal",
+                "version-command": "--version"
+            }
+        },
+        {
+            "name": "Dolt",
+            "alias": "dolt",
+            "description": "Dolt is a SQL database that you can fork, clone, branch, merge, push and pull just like a git repository.",
+            "homepage": "https://www.dolthub.com",
+            "repositories": [
+                {
+                    "type": "github",
+                    "uri": "dolthub/dolt",
+                    "asset-pattern": "/^dolt-.*/"
+                }
+            ],
+            "binary": {
+                "name": "dolt",
+                "version-command": "version"
+            }
+        },
+        {
+            "name": "DoltgreSQL",
+            "alias": "doltgres",
+            "description": "DoltgreSQL is a Postgres-compatible version of Dolt - a SQL database that you can fork, clone, branch, merge, push and pull.",
+            "homepage": "https://www.dolthub.com",
+            "repositories": [
+                {
+                    "type": "github",
+                    "uri": "dolthub/doltgresql",
+                    "asset-pattern": "/^doltgresql-.*/"
+                }
+            ],
+            "binary": {
+                "name": "doltgres",
+                "version-command": "version"
+            }
+        },
+        {
+            "name": "ProtoC PHP gRPC Plugin",
+            "alias": "protoc-gen-php-grpc",
+            "description": "Protobuf PHP gRPC generator plugin",
+            "repositories": [
+                {
+                    "type": "github",
+                    "uri": "roadrunner-server/roadrunner",
+                    "asset-pattern": "/^protoc-gen-php-grpc-.*/"
+                }
+            ],
+            "binary": {
+                "name": "protoc-gen-php-grpc"
+            }
+        },
+        {
+            "name": "Protobuf compiler",
+            "alias": "protoc",
+            "homepage": "https://protobuf.dev/",
+            "repositories": [
+                {
+                    "type": "github",
+                    "uri": "protocolbuffers/protobuf",
+                    "asset-pattern": "/^protoc-.*/"
+                }
+            ],
+            "binary": {
+                "name": "protoc",
+                "version-command": "--version"
+            }
+        },
+        {
+            "name": "TigerBeetle ",
+            "alias": "tigerbeetle",
+            "description": "TigerBeetle is a financial transactions database designed for mission critical safety and performance to power the next 30 years of OLTP.",
+            "homepage": "https://tigerbeetle.com/",
+            "repositories": [
+                {
+                    "type": "github",
+                    "uri": "tigerbeetle/tigerbeetle",
+                    "asset-pattern": "/^tigerbeetle-.*/"
+                }
+            ],
+            "binary": {
+                "name": "tigerbeetle",
+                "version-command": "version"
+            }
+        },
+        {
+            "name": "CTX",
+            "alias": "ctx",
+            "description": "Context generator and MCP server",
+            "homepage": "https://docs.ctxgithub.com/",
+            "repositories": [
+                {
+                    "type": "github",
+                    "uri": "context-hub/generator",
+                    "asset-pattern": "/^ctx-.*/"
+                }
+            ],
+            "binary": {
+                "name": "ctx",
+                "pattern": "/^ctx.*$/",
+                "version-command": "--version"
+            }
+        },
+        {
+            "name": "Trap",
+            "alias": "trap",
+            "description": "A minimized version of the Buggregator Server that does not require Docker and is intended solely for local use.",
+            "homepage": "https://buggregator.dev/",
+            "repositories": [
+                {
+                    "type": "github",
+                    "uri": "buggregator/trap",
+                    "asset-pattern": "/^trap.*/"
+                }
+            ],
+            "binary": {
+                "name": "trap",
+                "version-command": "--version"
+            }
+        },
+        {
+            "name": "Buggregator",
+            "description": "Buggregator Server is a self-hosted debugging server for PHP applications.",
+            "homepage": "https://buggregator.dev/",
+            "repositories": [
+                {
+                    "type": "github",
+                    "uri": "buggregator/server",
+                    "asset-pattern": "/^buggregator-.*/"
+                }
+            ],
+            "binary": {
+                "name": "buggregator",
+                "pattern": "/^buggregator-.*/",
+                "version-command": "--version"
+            }
+        },
+        {
+            "name": "Buf",
+            "alias": "buf",
+            "description": "The best way of working with Protocol Buffers: lint, format, breaking change detection, and code generation.",
+            "homepage": "https://buf.build/",
+            "repositories": [
+                {
+                    "type": "github",
+                    "uri": "bufbuild/buf",
+                    "asset-pattern": "/^buf-.*/"
+                }
+            ],
+            "binary": {
+                "name": "buf",
+                "pattern": "/^buf(-.*)?(\\.exe)?$/",
+                "version-command": "--version"
+            }
+        },
+        {
+            "name": "Mago",
+            "alias": "mago",
+            "description": "Mago is a toolchain for PHP that aims to provide a set of tools to help developers write better code.",
+            "homepage": "https://mago.carthage.software/",
+            "repositories": [
+                {
+                    "type": "github",
+                    "uri": "carthage-software/mago",
+                    "asset-pattern": "/^mago.*/"
+                }
+            ],
+            "binary": {
+                "name": "mago",
+                "version-command": "--version"
+            }
+        },
+        {
+            "name": "YiiPress",
+            "alias": "yiipress",
+            "description": "Static website builder engine powered by Yii3",
+            "homepage": "https://yiipress.yiiframework.com",
+            "repositories": [
+                {
+                    "type": "github",
+                    "uri": "yiipress/engine",
+                    "asset-pattern": "/^yiipress-.*/"
+                }
+            ],
+            "binary": {
+                "name": "yiipress",
+                "version-command": "--version"
+            }
+        },
+        {
+            "name": "Rapira",
+            "alias": "rapira",
+            "description": "PHP application server written in Rust that embeds PHP via the embed SAPI",
+            "homepage": "https://rapira.rs",
+            "repositories": [
+                {
+                    "type": "github",
+                    "uri": "rapira-rs/rapira",
+                    "asset-pattern": "/^rapira-v.*-php8\\.5-.*/"
+                },
+                {
+                    "type": "github",
+                    "uri": "rapira-rs/rapira-windows",
+                    "asset-pattern": "/^rapira-v.*-php8\\.5-.*/"
+                }
+            ],
+            "binary": {
+                "name": "rapira",
+                "version-command": "--version"
+            }
+        },
+        {
+            "name": "Deno",
+            "alias": "deno",
+            "description": "A modern runtime for JavaScript and TypeScript.",
+            "homepage": "https://deno.com",
+            "repositories": [
+                {
+                    "type": "github",
+                    "uri": "denoland/deno",
+                    "asset-pattern": "/^deno-.*/"
+                }
+            ],
+            "binary": {
+                "name": "deno",
+                "version-command": "--version"
+            }
+        },
+        {
+            "name": "Bun",
+            "alias": "bun",
+            "description": "Incredibly fast JavaScript runtime, bundler, test runner, and package manager - all in one.",
+            "homepage": "https://bun.com",
+            "repositories": [
+                {
+                    "type": "github",
+                    "uri": "oven-sh/bun",
+                    "tag-prefix": "bun-",
+                    "asset-pattern": "/^bun-.*/"
+                }
+            ],
+            "binary": {
+                "name": "bun",
+                "version-command": "--version"
+            }
+        }
+    ]
+}

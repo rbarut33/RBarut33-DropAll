@@ -1,0 +1,137 @@
+{
+    "name": "internal/dload",
+    "description": "Downloads binaries.",
+    "license": "BSD-3-Clause",
+    "type": "library",
+    "keywords": [
+        "downloader",
+        "download binaries"
+    ],
+    "authors": [
+        {
+            "name": "Aleksei Gagarin (roxblnfk)",
+            "homepage": "https://github.com/roxblnfk"
+        }
+    ],
+    "funding": [
+        {
+            "type": "boosty",
+            "url": "https://boosty.to/roxblnfk"
+        }
+    ],
+    "require": {
+        "php": ">=8.2",
+        "internal/container": "^1.0",
+        "internal/destroy": "^1.0",
+        "internal/path": "^1.2",
+        "internal/toml": "^1.0.3",
+        "nyholm/psr7": "^1.8",
+        "psr/container": "1 - 2",
+        "psr/http-client": "^1.0",
+        "react/async": "^3.2 || ^4.3",
+        "react/promise": "^2.10 || ^3.2",
+        "symfony/console": "^6.4 || ^7 || ^8"
+    },
+    "require-dev": {
+        "bamarni/composer-bin-plugin": "^1.9",
+        "buggregator/trap": "^1.15",
+        "composer/semver": "^3.4",
+        "dereuromark/composer-prefer-lowest": "^0.1.10",
+        "llm/skills": "^1.21",
+        "roxblnfk/unpoly": "^1.8",
+        "testo/bridge-infection": "^0.1.9",
+        "testo/bridge-mockery": "^0.1.2",
+        "testo/testo": "^0.10.46"
+    },
+    "conflict": {
+        "guzzlehttp/guzzle": "<7.0",
+        "symfony/http-client": "<6.4"
+    },
+    "suggest": {
+        "ext-filter": "to read boolean options from environment variables and accept IPv6 hosts in server URLs",
+        "ext-openssl": "to download over HTTPS when neither Guzzle nor Symfony HttpClient is installed",
+        "ext-phar": "to extract .zip archives and .phar files",
+        "ext-simplexml": "to support XML configs parsing",
+        "ext-zip": "to extract .zip entries without holding them in memory",
+        "ext-zlib": "to extract .gz, .tar.gz and .tgz archives",
+        "guzzlehttp/guzzle": "to send HTTP requests through Guzzle instead of PHP streams",
+        "symfony/http-client": "to send HTTP requests through Symfony HttpClient instead of PHP streams"
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "autoload": {
+        "psr-4": {
+            "Internal\\DLoad\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Internal\\DLoad\\Tests\\": "tests/"
+        }
+    },
+    "bin": [
+        "bin/dload"
+    ],
+    "config": {
+        "allow-plugins": {
+            "bamarni/composer-bin-plugin": true,
+            "ergebnis/composer-normalize": true,
+            "infection/extension-installer": true,
+            "llm/skills": true
+        },
+        "audit": {
+            "abandoned": "report"
+        },
+        "sort-packages": true
+    },
+    "extra": {
+        "bamarni-bin": {
+            "bin-links": true,
+            "forward-command": false,
+            "target-directory": "vendor-bin"
+        },
+        "skills": {
+            "source": "skills"
+        }
+    },
+    "scripts": {
+        "cs:diff": "php-cs-fixer fix --dry-run -v --diff --config=vendor-bin/code-style/.php-cs-fixer.dist.php",
+        "cs:fix": "php-cs-fixer fix -v --config=vendor-bin/code-style/.php-cs-fixer.dist.php",
+        "infect": [
+            "@putenv XDEBUG_MODE=coverage",
+            "infection --threads=max --min-msi=80 --min-covered-msi=80"
+        ],
+        "infect:ci": [
+            "@putenv XDEBUG_MODE=coverage",
+            "infection --ansi --threads=max --logger-github --show-mutations=0 --min-msi=80 --min-covered-msi=80"
+        ],
+        "psalm": "psalm -c vendor-bin/psalm/psalm.xml",
+        "psalm:baseline": "psalm -c vendor-bin/psalm/psalm.xml --set-baseline=vendor-bin/psalm/psalm-baseline.xml",
+        "psalm:ci": "psalm -c vendor-bin/psalm/psalm.xml --output-format=github --shepherd --show-info=false --stats --threads=4",
+        "structarmed": "structarmed analyse --config=vendor-bin/structarmed/structarmed.php",
+        "structarmed:baseline": "structarmed analyse --config=vendor-bin/structarmed/structarmed.php --generate-baseline=vendor-bin/structarmed/baseline.php",
+        "structarmed:ci": "structarmed analyse --config=vendor-bin/structarmed/structarmed.php --no-progress --report=github",
+        "test": [
+            "testo --ansi --no-coverage"
+        ],
+        "test:unit": [
+            "testo --ansi --no-coverage --suite=Unit"
+        ],
+        "test:integration": [
+            "testo --ansi --no-coverage --suite=Integration"
+        ],
+        "test:acc": [
+            "testo --ansi --no-coverage --suite=Acceptance"
+        ],
+        "test:guzzle": [
+            "testo --ansi --no-coverage --config=vendor-bin/guzzle/testo.php"
+        ],
+        "test:symfony-http-client": [
+            "testo --ansi --no-coverage --config=vendor-bin/symfony-http-client/testo.php"
+        ],
+        "test:cc": [
+            "@putenv XDEBUG_MODE=coverage",
+            "testo --ansi --coverage-clover=runtime/coverage/clover.xml"
+        ]
+    }
+}

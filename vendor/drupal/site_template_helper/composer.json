@@ -1,0 +1,22 @@
+{
+    "type": "composer-plugin",
+    "name": "drupal/site_template_helper",
+    "description": "Provides tooling and scaffolding for setting up Drupal site templates.",
+    "require": {
+        "composer-plugin-api": "^2"
+    },
+    "require-dev": {
+        "drupal/core-composer-scaffold": "*"
+    },
+    "extra": {
+        "class": "Drupal\\site_template_helper\\Plugin"
+    },
+    "autoload": {
+        "classmap": [
+            "src"
+        ]
+    },
+    "license": [
+        "GPL-2.0-or-later"
+    ]
+}

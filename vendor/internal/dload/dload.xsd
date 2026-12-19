@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+    <!-- Root element -->
+    <xs:element name="dload">
+        <xs:annotation>
+            <xs:documentation>DLoad configuration for downloading and managing binary artifacts</xs:documentation>
+        </xs:annotation>
+        <xs:complexType>
+            <xs:sequence>
+                <!-- Actions container -->
+                <xs:element name="actions" minOccurs="0" maxOccurs="1">
+                    <xs:annotation>
+                        <xs:documentation>Container for download actions</xs:documentation>
+                    </xs:annotation>
+                    <xs:complexType>
+                        <xs:sequence>
+                            <xs:element name="download" minOccurs="0" maxOccurs="unbounded">
+                                <xs:annotation>
+                                    <xs:documentation>Defines a software package to download</xs:documentation>
+                                </xs:annotation>
+                                <xs:complexType>
+                                    <xs:attribute name="software" type="xs:string" use="required">
+                                        <xs:annotation>
+                                            <xs:documentation>Software identifier to download. `package#id`, e.g. `acme/framework#gh`, picks the entry declared by that Composer package</xs:documentation>
+                                        </xs:annotation>
+                                    </xs:attribute>
+                                    <xs:attribute name="version" type="xs:string">
+                                        <xs:annotation>
+                                            <xs:documentation>
+                                                Version constraint using Composer-style syntax with optional feature suffixes
+                                                and stability requirements. If not specified, latest stable version is used.
+
+                                                Examples:
+                                                • "^2.12.0" - Caret constraint
+                                                • "~1.0.0" - Tilde constraint
+                                                • "^2.12.0-feature" - With feature suffix
+                                                • "^2.12.0@beta" - With explicit stability
+                                                • "^2.12.0-hotfix@alpha" - Feature builds, alpha ones included
+                                                • "2025.1.0-rc.2" - One pre-release
+                                                • "^2025.1.0-rc.1" - Range from a pre-release on
+                                                • ">=1.0 &lt;2.0 || ^3.0" - Range and alternatives
+                                            </xs:documentation>
+                                        </xs:annotation>
+                                    </xs:attribute>
+                                    <xs:attribute name="extract-path" type="xs:string">
+                                        <xs:annotation>
+                                            <xs:documentation>Custom path where to unpack downloaded asset</xs:documentation>
+                                        </xs:annotation>
+                                    </xs:attribute>
+                                    <xs:attribute name="type">
+                                        <xs:annotation>
+                                            <xs:documentation>Download type determining how the asset is processed: binary (extract matched executable/files, flattened into the destination), phar (PHP archive, no extraction), archive (extract the whole asset preserving its internal directory structure; a single wrapping top-level directory is stripped, and an optional &lt;binary&gt; is only used to locate the executable for version checks)</xs:documentation>
+                                        </xs:annotation>
+                                        <xs:simpleType>
+                                            <xs:restriction base="xs:string">
+                                                <xs:enumeration value="binary"/>
+                                                <xs:enumeration value="archive"/>
+                                                <xs:enumeration value="phar"/>
+                                            </xs:restriction>
+                                        </xs:simpleType>
+                                    </xs:attribute>
+                                </xs:complexType>
+                            </xs:element>
+                            <xs:element name="velox" minOccurs="0" maxOccurs="unbounded">
+                                <xs:annotation>
+                                    <xs:documentation>Velox build action for creating custom RoadRunner binaries</xs:documentation>
+                                </xs:annotation>
+                                <xs:complexType>
+                                    <xs:sequence>
+                                        <xs:element name="plugin" minOccurs="0" maxOccurs="unbounded">
+                                            <xs:annotation>
+                                                <xs:documentation>Plugin to include in the RoadRunner build</xs:documentation>
+                                            </xs:annotation>
+                                            <xs:complexType>
+                                                <xs:attribute name="name" type="xs:string" use="required">
+                                                    <xs:annotation>
+                                                        <xs:documentation>Plugin name (required)</xs:documentation>
+                                                    </xs:annotation>
+                                                </xs:attribute>
+                                                <xs:attribute name="version" type="xs:string">
+                                                    <xs:annotation>
+                                                        <xs:documentation>Plugin version constraint</xs:documentation>
+                                                    </xs:annotation>
+                                                </xs:attribute>
+                                                <xs:attribute name="owner" type="xs:string">
+                                                    <xs:annotation>
+                                                        <xs:documentation>Repository owner/organization</xs:documentation>
+                                                    </xs:annotation>
+                                                </xs:attribute>
+                                                <xs:attribute name="repository" type="xs:string">
+                                                    <xs:annotation>
+                                                        <xs:documentation>Repository name</xs:documentation>
+                                                    </xs:annotation>
+                                                </xs:attribute>
+                                                <xs:attribute name="replace" type="xs:string">
+                                                    <xs:annotation>
+                                                        <xs:documentation>Replacement source for the plugin (e.g., local path or alternative repository for Go module replacement)</xs:documentation>
+                                                    </xs:annotation>
+                                                </xs:attribute>
+                                            </xs:complexType>
+                                        </xs:element>
+                                    </xs:sequence>
+                                    <xs:attribute name="velox-version" type="xs:string">
+                                        <xs:annotation>
+                                            <xs:documentation>Version constraint for velox build tool</xs:documentation>
+                                        </xs:annotation>
+                                    </xs:attribute>
+                                    <xs:attribute name="golang-version" type="xs:string">
+                                        <xs:annotation>
+                                            <xs:documentation>Required Go version constraint</xs:documentation>
+                                        </xs:annotation>
+                                    </xs:attribute>
+                                    <xs:attribute name="roadrunner-ref" type="xs:string">
+                                        <xs:annotation>
+                                            <xs:documentation>RoadRunner Git reference (tag, commit, or branch) to use for building</xs:documentation>
+                                        </xs:annotation>
+                                    </xs:attribute>
+                                    <xs:attribute name="config-file" type="xs:string">
+                                        <xs:annotation>
+                                            <xs:documentation>Path to local velox.toml file</xs:documentation>
+                                        </xs:annotation>
+                                    </xs:attribute>
+                                    <xs:attribute name="binary-path" type="xs:string">
+                                        <xs:annotation>
+                                            <xs:documentation>Path to the RoadRunner binary to build</xs:documentation>
+                                        </xs:annotation>
+                                    </xs:attribute>
+                                    <xs:attribute name="debug" type="xs:boolean">
+                                        <xs:annotation>
+                                            <xs:documentation>Build RoadRunner with debug symbols to profile it with pprof</xs:documentation>
+                                        </xs:annotation>
+                                    </xs:attribute>
+                                </xs:complexType>
+                            </xs:element>
+                        </xs:sequence>
+                    </xs:complexType>
+                </xs:element>
+
+                <!-- Registry container -->
+                <xs:element name="registry" minOccurs="0" maxOccurs="1">
+                    <xs:annotation>
+                        <xs:documentation>Custom software registry configuration</xs:documentation>
+                    </xs:annotation>
+                    <xs:complexType>
+                        <xs:sequence>
+                            <xs:element name="software" minOccurs="0" maxOccurs="unbounded">
+                                <xs:annotation>
+                                    <xs:documentation>Software configuration entity</xs:documentation>
+                                </xs:annotation>
+                                <xs:complexType>
+                                    <xs:sequence>
+                                        <xs:element name="repository" minOccurs="0" maxOccurs="unbounded">
+                                            <xs:annotation>
+                                                <xs:documentation>Repository configuration</xs:documentation>
+                                            </xs:annotation>
+                                            <xs:complexType>
+                                                <xs:attribute name="type" type="xs:string" default="github">
+                                                    <xs:annotation>
+                                                        <xs:documentation>Repository type identifier</xs:documentation>
+                                                    </xs:annotation>
+                                                </xs:attribute>
+                                                <xs:attribute name="uri" type="xs:string" use="required">
+                                                    <xs:annotation>
+                                                        <xs:documentation>Repository path on github.com / gitlab.com, like "owner/repo" or, for GitLab, "group/subgroup/project". A repository on a self-hosted server (GitHub Enterprise Server, self-hosted GitLab) is given by its URL with a scheme: "https://ghe.example.com/owner/repo", "https://gitlab.example.com:8443/group/project"; the API is called at /api/v3 (GitHub) or /api/v4 (GitLab) of that server. A trailing "/" and ".git" are ignored; a URL of a page inside the repository is an error. Without a scheme no server is taken from the value. The API token of a self-hosted server is read from DLOAD_TOKEN_&lt;HOST&gt;: the host upper-cased with "." as "_" and "-" as "__", a non-default port after "___", e.g. DLOAD_TOKEN_GHE_EXAMPLE_COM, DLOAD_TOKEN_GIT__LAB_EXAMPLE_COM___8443. It is never sent over plain http except to loopback hosts, nor to another host a redirect points at.</xs:documentation>
+                                                    </xs:annotation>
+                                                </xs:attribute>
+                                                <xs:attribute name="asset-pattern" type="xs:string" default="/^.*$/">
+                                                    <xs:annotation>
+                                                        <xs:documentation>Regular expression pattern to match assets</xs:documentation>
+                                                    </xs:annotation>
+                                                </xs:attribute>
+                                                <xs:attribute name="tag-prefix" type="xs:string">
+                                                    <xs:annotation>
+                                                        <xs:documentation>Text before the version in release tags, like "bun-" in "bun-v1.4.2". Releases whose tag does not start with it are ignored, which selects one component of a monorepo (release-please style tags).</xs:documentation>
+                                                    </xs:annotation>
+                                                </xs:attribute>
+                                            </xs:complexType>
+                                        </xs:element>
+                                        <xs:element name="binary" minOccurs="0" maxOccurs="unbounded">
+                                            <xs:annotation>
+                                                <xs:documentation>Binary configuration</xs:documentation>
+                                            </xs:annotation>
+                                            <xs:complexType>
+                                                <xs:attribute name="name" type="xs:string" use="required">
+                                                    <xs:annotation>
+                                                        <xs:documentation>Binary executable name: a file name, not a path</xs:documentation>
+                                                    </xs:annotation>
+                                                </xs:attribute>
+                                                <xs:attribute name="pattern" type="xs:string">
+                                                    <xs:annotation>
+                                                        <xs:documentation>Regular expression pattern to match binary file during extraction</xs:documentation>
+                                                    </xs:annotation>
+                                                </xs:attribute>
+                                                <xs:attribute name="version-command" type="xs:string">
+                                                    <xs:annotation>
+                                                        <xs:documentation>Arguments to check the binary version (e.g. "--version"), separated by spaces and passed without a shell</xs:documentation>
+                                                    </xs:annotation>
+                                                </xs:attribute>
+                                            </xs:complexType>
+                                        </xs:element>
+                                        <xs:element name="file" minOccurs="0" maxOccurs="unbounded">
+                                            <xs:annotation>
+                                                <xs:documentation>File configuration</xs:documentation>
+                                            </xs:annotation>
+                                            <xs:complexType>
+                                                <xs:attribute name="pattern" type="xs:string" default="/^.*$/">
+                                                    <xs:annotation>
+                                                        <xs:documentation>Regular expression pattern to match files</xs:documentation>
+                                                    </xs:annotation>
+                                                </xs:attribute>
+                                                <xs:attribute name="rename" type="xs:string">
+                                                    <xs:annotation>
+                                                        <xs:documentation>Rename found file to this value, a file name, not a path; the extension of the found file is appended unless the value already ends with it</xs:documentation>
+                                                    </xs:annotation>
+                                                </xs:attribute>
+                                                <xs:attribute name="extract-path" type="xs:string">
+                                                    <xs:annotation>
+                                                        <xs:documentation>Directory where to extract files</xs:documentation>
+                                                    </xs:annotation>
+                                                </xs:attribute>
+                                            </xs:complexType>
+                                        </xs:element>
+                                    </xs:sequence>
+                                    <xs:attribute name="name" type="xs:string" use="required">
+                                        <xs:annotation>
+                                            <xs:documentation>Software package name</xs:documentation>
+                                        </xs:annotation>
+                                    </xs:attribute>
+                                    <xs:attribute name="alias" type="xs:string">
+                                        <xs:annotation>
+                                            <xs:documentation>CLI command alias</xs:documentation>
+                                        </xs:annotation>
+                                    </xs:attribute>
+                                    <xs:attribute name="homepage" type="xs:string">
+                                        <xs:annotation>
+                                            <xs:documentation>Official software homepage URL</xs:documentation>
+                                        </xs:annotation>
+                                    </xs:attribute>
+                                    <xs:attribute name="description" type="xs:string">
+                                        <xs:annotation>
+                                            <xs:documentation>Short description of the software</xs:documentation>
+                                        </xs:annotation>
+                                    </xs:attribute>
+                                </xs:complexType>
+                            </xs:element>
+                        </xs:sequence>
+                        <xs:attribute name="overwrite" type="xs:boolean" default="false">
+                            <xs:annotation>
+                                <xs:documentation>Replace the built-in software collection with custom ones; the software declared by Composer packages is dropped too</xs:documentation>
+                            </xs:annotation>
+                        </xs:attribute>
+                        <xs:attribute name="from-packages" type="xs:boolean" default="true">
+                            <xs:annotation>
+                                <xs:documentation>Add the software declared by the root package and the direct Composer dependencies in `extra.dload.registry` of their composer.json</xs:documentation>
+                            </xs:annotation>
+                        </xs:attribute>
+                    </xs:complexType>
+                </xs:element>
+            </xs:sequence>
+            <xs:attribute name="temp-dir" type="xs:string">
+                <xs:annotation>
+                    <xs:documentation>Temporary directory for downloads</xs:documentation>
+                </xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="cache-dir" type="xs:string">
+                <xs:annotation>
+                    <xs:documentation>Directory of the version registry (release lists database); the per-user cache directory when not set. The DLOAD_CACHE_DIR environment variable takes precedence</xs:documentation>
+                </xs:annotation>
+            </xs:attribute>
+            <xs:attribute name="cache-ttl" type="xs:nonNegativeInteger" default="600">
+                <xs:annotation>
+                    <xs:documentation>Number of seconds the last check of a repository for new releases stays valid; 0 disables the version registry. The DLOAD_CACHE_TTL environment variable takes precedence</xs:documentation>
+                </xs:annotation>
+            </xs:attribute>
+        </xs:complexType>
+    </xs:element>
+</xs:schema>

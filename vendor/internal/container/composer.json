@@ -1,0 +1,93 @@
+{
+    "name": "internal/container",
+    "description": "Lightweight PSR-11 container for CLI tools: autowiring, scopes, inflectors and explicit destruction without a DI framework.",
+    "license": "BSD-3-Clause",
+    "type": "library",
+    "keywords": [
+        "container",
+        "dependency injection",
+        "psr-11",
+        "autowiring",
+        "cli",
+        "console"
+    ],
+    "authors": [
+        {
+            "name": "Aleksei Gagarin",
+            "homepage": "https://github.com/roxblnfk"
+        }
+    ],
+    "funding": [
+        {
+            "type": "boosty",
+            "url": "https://boosty.to/roxblnfk"
+        }
+    ],
+    "require": {
+        "php": ">=8.1",
+        "internal/destroy": "^1.0",
+        "psr/container": "1 - 2",
+        "yiisoft/injector": "^1.2"
+    },
+    "require-dev": {
+        "bamarni/composer-bin-plugin": "^1.8",
+        "llm/skills": "^1.12",
+        "revolt/event-loop": "^1.0",
+        "roxblnfk/unpoly": "^1.8",
+        "testo/codecov": "^0.2.1",
+        "testo/fiber": "^0.1.3",
+        "testo/testo": "^0.10.46"
+    },
+    "provide": {
+        "psr/container-implementation": "1.0 - 2.0"
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "autoload": {
+        "psr-4": {
+            "Internal\\Container\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Internal\\Container\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "allow-plugins": {
+            "bamarni/composer-bin-plugin": true,
+            "ergebnis/composer-normalize": true,
+            "llm/skills": true
+        },
+        "audit": {
+            "abandoned": "report"
+        },
+        "sort-packages": true
+    },
+    "extra": {
+        "bamarni-bin": {
+            "bin-links": true,
+            "forward-command": false,
+            "target-directory": "tools"
+        }
+    },
+    "scripts": {
+        "cs:diff": "php-cs-fixer fix --dry-run -v --diff",
+        "cs:fix": "php-cs-fixer fix -v",
+        "infection": [
+            "@putenv XDEBUG_MODE=coverage",
+            "infection --threads=max --no-progress"
+        ],
+        "infection:ci": [
+            "@putenv XDEBUG_MODE=coverage",
+            "infection --threads=max --no-progress --min-msi=100 --logger-github"
+        ],
+        "psalm": "psalm",
+        "psalm:ci": "psalm --output-format=github --shepherd --show-info=false --stats --threads=4",
+        "test": "testo",
+        "test:cc": [
+            "@putenv XDEBUG_MODE=coverage",
+            "testo --ansi --coverage-clover=runtime/coverage/clover.xml"
+        ]
+    }
+}

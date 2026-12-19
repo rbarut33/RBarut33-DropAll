@@ -1,0 +1,31 @@
+{
+    "name": "drupal/recommended-project",
+    "description": "A fake project that uses the site_template_helper plugin.",
+    "repositories": [
+        {
+            "type": "path",
+            "url": "./a"
+        },
+        {
+            "type": "path",
+            "url": "./b"
+        },
+        {
+            "packagist.org": false
+        }
+    ],
+    "require": {
+        "drupal/core-composer-scaffold": "*",
+        "drupal/scaffold_a": "^1",
+        "drupal/site_template_helper": "^2"
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "config": {
+        "allow-plugins": {
+            "drupal/core-composer-scaffold": true,
+            "drupal/site_template_helper": true
+        }
+    },
+    "license": "MIT"
+}

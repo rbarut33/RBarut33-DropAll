@@ -1,0 +1,12 @@
+{
+    "name": "drupal/scaffold_b",
+    "type": "drupal-recipe",
+    "extra": {
+        "drupal-scaffold": {
+            "file-mapping": {
+                "b.txt": "assets/b.txt"
+            }
+        }
+    },
+    "version": "1.1.0"
+}
