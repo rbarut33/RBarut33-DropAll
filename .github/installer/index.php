@@ -131,19 +131,8 @@ function readOwnerRecoveryCode(): string {
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    $accessConfigExists = is_file(TARGET_DIR . DIRECTORY_SEPARATOR . '.rbarut33-access.php')
-        || is_file(dirname(TARGET_DIR) . DIRECTORY_SEPARATOR . '.rbarut33-access.php');
-    $hasExistingDrupal = is_file(TARGET_DIR . DIRECTORY_SEPARATOR . 'composer.json')
-        || is_file(TARGET_DIR . DIRECTORY_SEPARATOR . 'web' . DIRECTORY_SEPARATOR . 'index.php')
-        || is_dir(TARGET_DIR . DIRECTORY_SEPARATOR . 'web' . DIRECTORY_SEPARATOR . 'core')
-        || $accessConfigExists;
-    $_SESSION['repair_mode'] = $hasExistingDrupal;
-    $_SESSION['recovery_required'] = $hasExistingDrupal;
-    $_SESSION['recovery_file_ready'] = is_file(TARGET_DIR . DIRECTORY_SEPARATOR . 'rbarut33-recovery.php');
-    $preflight = runPreflight();
-    if ($preflight['ok'] && empty($_SESSION['install_key'])) {
-        $_SESSION['install_key'] = bin2hex(random_bytes(32));
-    }
+    unset($_SESSION['repair_mode'], $_SESSION['recovery_required'], $_SESSION['recovery_file_ready'], $_SESSION['install_key']);
+    $preflight = ['ok' => false, 'checks' => []];
     $_SESSION['install_csrf'] = bin2hex(random_bytes(24));
     $csrf = htmlspecialchars($_SESSION['install_csrf'], ENT_QUOTES, 'UTF-8');
     $sessionId = htmlspecialchars(session_id(), ENT_QUOTES, 'UTF-8');
@@ -202,31 +191,14 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     @media(max-width:520px){body{width:100%;margin:0;padding:16px 12px}.panel,.mode-card{padding:12px}.actions{gap:8px}.actions button,.mode-choice button{padding:10px 7px;font-size:14px}}
     </style></head><body>';
     echo '<h2>Drupal CMS 2.3.1</h2><p class="step-help">Kurulum yönetim aracı</p>';
-    if (!empty($_SESSION['repair_mode'])) {
-        echo '<div class="panel"><b>Mevcut kurulum algılandı: eksik dosyaları tamamlama modu</b><p>Güncel paket arşivi kontrol edilir. Hedef dizinde bulunan dosyalar korunur; yalnızca eksik dosyalar aktarılır. Mevcut dosyaların üzerine yazılmaz. Veritabanına dokunulmaz ve site sıfırlanmaz.</p></div>';
-    }
-    echo '<p>index.php dosyası, alan adınızın yayın yaptığı dizinde bulunmalıdır. Bu dizin hosting hizmetinize göre public_html, htdocs, httpdocs, www veya wwwroot olabilir. Mevcut Drupal kurulumu algılanırsa dosyalar kontrol edilir ve yalnızca eksik olanlar GitHub üzerinden HTTPS bağlantısıyla aktarılır. Mevcut dosyaların üzerine yazılmaz.</p><p>Otomatik oluşturulan erişim anahtarı, Drupal’ın veritabanı ve yönetici hesabı ayarları tamamlanana kadar kurulum sihirbazını korur.</p>';
+
     echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '"><input type="hidden" name="rbarut33_sid" value="' . $sessionId . '">';
     echo '<section class="step active" data-step="0"><div class="mode-card"><h3>Ne yapmak istiyorsunuz?</h3><p>Devam etmek istediğiniz işlemi seçin.</p><div class="mode-choice"><button type="button" id="chooseInstall">Yüklemek</button><button type="button" id="chooseRemove" class="danger">Kaldırmak</button></div></div></section>';
-    echo '<section class="step" data-step="1"><div class="step-count">AŞAMA 1 / 4</div><h3>Sunucu ön kontrolleri</h3><p>Önce sunucunun kurulum için gerekli koşulları sağlayıp sağlamadığı kontrol edilir..</p><ul class="check-list">';
-    echo '<p class="step-help">Ayrıntı: <a href="https://rbarut33.wordpress.com/2026/12/19/drupal-cms-2-3-1-tek-arsiv-kok-dizin-kurulum/#sunucu-on-kontrolleri" target="_blank" rel="noopener">Sunucu ön kontrolleri</a>.</p>';
-    foreach ($preflight['checks'] as $check) {
-        echo '<li style="color:' . ($check[1] ? '#006400' : '#a00000') . '">' . ($check[1] ? '✓ ' : '✗ ') . htmlspecialchars($check[0] . ': ' . $check[2], ENT_QUOTES, 'UTF-8') . '</li>';
-    }
-    if (!$preflight['ok']) {
-        echo '<p style="color:#a00000;font-weight:bold">Ön kontroller tamamlanamadı. Eksik koşulları düzelttikten sonra sayfayı yenileyin.</p>';
-    } else {
-        echo '<p style="color:#006400;font-weight:bold">Bütün ön kontroller başarılı.</p><button type="button" class="next" data-next="2">İleri</button>';
-    }
-    echo '</section>';
+    echo '<section class="step" data-step="1"><div class="step-count">AŞAMA 1 / 4</div><h3>Sunucu ön kontrolleri</h3><p>Yükleme seçildi. Sunucu ve mevcut dosyalar şimdi kontrol ediliyor.</p><ul class="check-list" id="preflightChecks"><li>Kontrol başlatılmaya hazır.</li></ul><p id="preflightStatus" role="status"></p><button type="button" class="next" data-next="2" id="preflightNext" disabled>İleri</button><p class="step-help">Ayrıntı: <a href="https://rbarut33.wordpress.com/2026/12/19/drupal-cms-2-3-1-tek-arsiv-kok-dizin-kurulum/#sunucu-on-kontrolleri" target="_blank" rel="noopener">Sunucu ön kontrolleri</a>.</p></section>';
     echo '<section class="step" data-step="2"><div class="step-count">AŞAMA 2 / 4</div><h3>Kurulum erişim anahtarı</h3><p>Bu anahtar, Drupal kurulum sihirbazına erişimi korur. Veritabanı ve yönetici hesabı dâhil Drupal kurulumu tamamlandığında koruma otomatik kaldırılır..</p>';
     echo '<p class="step-help">Ayrıntı: <a href="https://rbarut33.wordpress.com/2026/12/19/drupal-cms-2-3-1-tek-arsiv-kok-dizin-kurulum/#kurulum-anahtari-guvenligi" target="_blank" rel="noopener">Erişim anahtarı</a>.</p>';
-    if (!empty($_SESSION['recovery_required'])) {
-        echo '<div class="panel"><b>Mevcut site için sahiplik doğrulaması</b><p>Hosting dosya yöneticisinde proje ana dizininde <code>rbarut33-recovery.php</code> dosyasını oluşturun ve makaledeki PHP şablonunu kullanarak kendi kurtarma kodunuzu belirleyin. Ardından burada aynı kodu girin. Dosyanın içeriği ziyaretçilere gösterilmez; dosya doğrudan açıldığında erişim reddedilir.</p>';
-        if (empty($_SESSION['recovery_file_ready'])) echo '<p style="color:#a00000;font-weight:bold">Kurtarma dosyası henüz bulunamadı. Dosyayı oluşturup sayfayı yenileyin.</p>';
-        echo '<label for="recovery_code">Site sahibinin kurtarma kodu</label><input id="recovery_code" name="recovery_code" type="password" autocomplete="off" required placeholder="PHP dosyasına yazdığınız kurtarma kodu"></div>';
-    }
-    echo '<label for="generated_key">Yeni kurulum erişim anahtarı</label><div class="key-row"><input class="key-field" id="generated_key" type="text" value="' . $generatedKey . '" readonly><button type="button" id="copyKey" class="green">Kopyala</button></div>';
+    echo '<div class="panel" id="recoveryPanel" hidden><b>Mevcut site için sahiplik doğrulaması</b><p>Hosting dosya yöneticisinde proje ana dizinindeki <code>rbarut33-recovery.php</code> dosyasına tanımladığınız kurtarma kodunu girin.</p><label for="recovery_code">Site sahibinin kurtarma kodu</label><input id="recovery_code" name="recovery_code" type="password" autocomplete="off" placeholder="Kurtarma kodu"></div>';
+    echo '<label for="generated_key">Yeni kurulum erişim anahtarı</label><div class="key-row"><input class="key-field" id="generated_key" type="text" value="" readonly><button type="button" id="copyKey" class="green">Kopyala</button></div>';
     echo '<label for="verify_key">Doğrulamak için buraya yapıştır</label><div class="key-row"><input id="verify_key" name="verify_key" type="text" autocomplete="off" spellcheck="false" placeholder="Kopyaladığınız anahtarı buraya yapıştırın"><button type="button" id="pasteKey" class="secondary">Yapıştır</button></div><p id="keyVerifyMessage" role="status" style="color:#a00000;font-weight:bold">Kurulum henüz doğrulanmadı. Önce anahtarı kopyalayıp doğrulama alanına yapıştırın.</p><div class="panel"><b>Önemli: Geçici erişim dosyası hakkında</b><p>Gizli erişim dosyası şu anda henüz oluşturulmuş değildir. Kurulum dosyaları başarıyla aktarıldığında otomatik olarak oluşturulur ve <code>index.php</code> ile aynı klasöre <code>.rbarut33-access.php</code> adıyla kaydedilir. Dosya adının başındaki nokta nedeniyle gizli dosya olarak görünür. Kurulum tamamlandıktan sonra Drupal’ın kurulum sihirbazı bu dosyayı otomatik siler.</p><p>Dosya yöneticinizde gizli dosyaları göster seçeneği açık olsa bile dosyayı kurulum tamamlanmadan önce göremezsiniz; çünkü henüz oluşturulmamıştır. Kurulumdan sonra görünmüyorsa klasör görünümünü yenileyin ve doğru klasörde olduğunuzu kontrol edin. Dosyayı açmanız veya elle düzenlemeniz gerekmez.</p></div><small>Anahtarın kopyalandığını doğrulamak için doğrulama alanına yapıştırmanız gerekir.</small>';
     echo '<div class="panel"><b>Mevcut dosyalar</b><p>Mevcut dosyalar korunur. Yalnızca eksik dosyalar aktarılır; üzerine yazma seçeneği bulunmaz.</p>';
     echo '<label><input type="checkbox" name="remove_installer" value="yes" checked> Kurulum dosyasını sil</label></div>';
@@ -242,7 +214,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<div class="progress-summary" id="progressSummary"><strong id="currentProgress">Henüz başlamadı · %0</strong><span id="currentDetail">Kurulum başlatıldığında işlem durumu burada sabit olarak gösterilir.</span></div>';
     echo '<div class="stage"><span>1. Paket veya eksik dosyaları indirme</span><span class="stage-percent" id="downloadPct">%0</span></div><div class="track"><div class="fill" id="downloadBar"></div></div><div class="stage"><span>2. Dosyaları hedef dizine yerleştirme</span><span class="stage-percent" id="extractPct">%0</span></div><div class="track"><div class="fill" id="extractBar"></div></div><div class="stage"><span>3. Temel dosyaları doğrulama</span><span class="stage-percent" id="verifyPct">%0</span></div><div class="track"><div class="fill" id="verifyBar"></div></div>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="2" id="backToOptions">Geri</button><button id="start" type="submit">Kurulumu başlat</button></div><div class="log-head"><b>İşlem kayıtları</b><button type="button" id="copyLogs" class="secondary">Hata kayıtlarını kopyala</button></div><pre id="log">Kurulum başlatılmaya hazır.</pre></section>';
-    echo '<section class="step" data-step="5"><input type="hidden" name="confirm_remove" value="yes"><div class="step-count">KALDIRMA İŞLEMİ</div><div class="mode-card"><h3>Kaldırmayı başlatmak istiyor musunuz?</h3><p>Bu işlem, bu kurulum aracının bulunduğu yayın dizinindeki dosya ve klasörleri kaldırır. İşlem geri alınamaz. Devam etmek istemiyorsanız Geri düğmesine basın.</p></div><div class="actions"><button type="button" class="secondary" id="backFromRemove">Geri</button><button type="button" class="danger" id="confirmRemove">Kaldırmayı başlat</button></div></section>';
+    echo '<section class="step" data-step="5"><input type="hidden" name="confirm_remove" value="yes"><div class="step-count">KALDIRMA İŞLEMİ</div><div class="mode-card"><h3>Kaldırmayı başlatmak istiyor musunuz?</h3><p>Bu işlem, bu kurulum aracının bulunduğu yayın dizinindeki dosya ve klasörleri kaldırır. İşlem geri alınamaz.</p></div><div class="progress-summary" id="removeProgress" hidden><strong id="removeProgressTitle">Temizleniyor... %0</strong><span id="removeProgressDetail">Silme işlemi bekleniyor.</span><div class="track"><div class="fill" id="removeProgressBar"></div></div></div><div class="actions"><button type="button" class="secondary" id="backFromRemove">Geri</button><button type="button" class="danger" id="confirmRemove">Kaldırmayı başlat</button></div><pre id="removeLog" hidden></pre></section>';
     echo '<section class="step" data-step="6"><div class="success-mark">✓</div><h3 style="color:#006400">Tebrikler!</h3><p>Kaldırma işlemi tamamlandı.</p><div class="panel"><b>Önemli bilgi</b><p>Kaldırma işlemi bu araç üzerinden gerçekleştirildi.</p></div></section>';
     echo '<section class="step" data-step="4"><div class="step-count">AŞAMA 4 / 4</div><h3 style="color:#006400">Kurulum tamamlandı</h3><p>Drupal dosyaları hedef dizine aktarıldı.. Geçici erişim dosyası <code>.rbarut33-access.php</code>, <code>index.php</code> dosyasının bulunduğu klasöre kaydedildi. Dosya adının başındaki nokta nedeniyle gizlidir. Drupal kurulum sihirbazındaki veritabanı ve yönetici hesabı işlemleri tamamlandığında bu dosya otomatik olarak silinir; elle açmanız veya silmeniz gerekmez.</p><p>Kurulum dosyası sizi otomatik olarak başka bir sayfaya yönlendirmez. Site kurulum ekranını açmak isterseniz aşağıdaki düğmeye kendiniz basın.</p><button type="button" id="goSite">Site kurulum ekranını aç</button></section>';
     echo '<p class="step-help">Ayrıntı: <a href="https://rbarut33.wordpress.com/2026/12/19/drupal-cms-2-3-1-tek-arsiv-kok-dizin-kurulum/#kurulumun-tamamlanmasi" target="_blank" rel="noopener">Kurulum sonrası adımlar</a>.</p>';
@@ -254,18 +226,45 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     const pctLabels={DOWNLOAD:document.getElementById("downloadPct"),EXTRACT:document.getElementById("extractPct"),VERIFY:document.getElementById("verifyPct")};
     const progressTitle=document.getElementById("currentProgress"),progressDetail=document.getElementById("currentDetail");
     const actionField=document.createElement("input");actionField.type="hidden";actionField.name="action";actionField.value="install";form.appendChild(actionField);
-    document.getElementById("chooseInstall").addEventListener("click",()=>showStep(1));
+    document.getElementById("chooseInstall").addEventListener("click",async()=>{
+      const button=document.getElementById("chooseInstall");button.disabled=true;button.textContent="Kontrol ediliyor...";
+      showStep(1);
+      try{
+        const data=new FormData(form);data.set("action","preflight");
+        const response=await fetch(location.href,{method:"POST",body:data,cache:"no-store"});
+        const result=await response.json();
+        const list=document.getElementById("preflightChecks");list.innerHTML="";
+        (result.checks||[]).forEach(check=>{const li=document.createElement("li");li.style.color=check[1]?"#006400":"#a00000";li.textContent=(check[1]?"✓ ":"✗ ")+check[0]+": "+check[2];list.appendChild(li);});
+        document.getElementById("preflightStatus").textContent=result.ok?"Bütün ön kontroller başarılı.": "Bazı kontroller tamamlanamadı. Eksik koşulları giderip yeniden deneyin.";
+        document.getElementById("preflightStatus").style.color=result.ok?"#006400":"#a00000";
+        document.getElementById("preflightNext").disabled=!result.ok;
+        if(result.install_key)keyField.value=result.install_key;
+        document.getElementById("recoveryPanel").hidden=!result.recovery_required;
+        if(result.recovery_required){document.getElementById("recovery_code").required=true;}
+      }catch(error){document.getElementById("preflightStatus").textContent="Kontrol yapılamadı: "+error.message;}
+      finally{button.disabled=false;button.textContent="Yüklemek";}
+    });
     document.getElementById("chooseRemove").addEventListener("click",()=>showStep(5));
     document.getElementById("backFromRemove").addEventListener("click",()=>showStep(0));
     document.getElementById("confirmRemove").addEventListener("click",async()=>{
-      const button=document.getElementById("confirmRemove");button.disabled=true;button.textContent="Kaldırılıyor...";
+      const button=document.getElementById("confirmRemove"),box=document.getElementById("removeProgress"),title=document.getElementById("removeProgressTitle"),detail=document.getElementById("removeProgressDetail"),bar=document.getElementById("removeProgressBar"),logBox=document.getElementById("removeLog");
+      button.disabled=true;button.textContent="Temizleniyor...";document.getElementById("backFromRemove").disabled=true;box.hidden=false;logBox.hidden=false;logBox.textContent="Kaldırma işlemi başlatıldı.\\n";
       actionField.value="remove";
       try{
         const response=await fetch(location.href,{method:"POST",body:new FormData(form),cache:"no-store"});
-        const result=await response.text();
-        if(!response.ok||!result.startsWith("SUCCESS:"))throw new Error(result.replace(/^ERROR:[^:]*:/,"")||"Kaldırma işlemi tamamlanamadı.");
-        showStep(6);
-      }catch(error){button.disabled=false;button.textContent="Kaldırmayı başlat";alert(error.message);}
+        if(!response.body)throw new Error("Sunucu ilerleme akışını desteklemiyor.");
+        const reader=response.body.getReader(),decoder=new TextDecoder();let pending="",done=false;
+        while(true){const part=await reader.read();if(part.done)break;pending+=decoder.decode(part.value,{stream:true});const rows=pending.split("\\n");pending=rows.pop();
+          for(const row of rows){if(!row)continue;logBox.textContent+=row+"\\n";logBox.scrollTop=logBox.scrollHeight;
+            if(row.startsWith("REMOVE:")){const bits=row.split(":"),pct=Math.max(0,Math.min(100,Number(bits[1])||0));title.textContent="Temizleniyor... %"+pct;detail.textContent=bits.slice(2).join(":");bar.style.width=pct+"%";}
+            if(row.startsWith("SUCCESS:"))done=true;
+            if(row.startsWith("ERROR:"))throw new Error(row.replace(/^ERROR:[^:]*:/,""));
+          }
+        }
+        if(pending.startsWith("SUCCESS:"))done=true;
+        if(!response.ok||!done)throw new Error(pending.replace(/^ERROR:[^:]*:/,"")||"Kaldırma işlemi tamamlanamadı.");
+        title.textContent="Temizleme tamamlandı · %100";bar.style.width="100%";detail.textContent="Dosya ve klasörlerin kaldırılması tamamlandı.";showStep(6);
+      }catch(error){button.disabled=false;button.textContent="Yeniden dene";document.getElementById("backFromRemove").disabled=false;title.textContent="Temizleme durdu";detail.textContent=error.message;logBox.textContent+="HATA: "+error.message;}
       finally{actionField.value="install";}
     });
     const stageNames={DOWNLOAD:"Paket veya eksik dosyalar indiriliyor",EXTRACT:"Dosyalar hedef dizine yerleştiriliyor",VERIFY:"Temel dosyalar doğrulanıyor",DONE:"Kurulum tamamlandı"};
@@ -319,6 +318,21 @@ header('Content-Type: text/plain; charset=utf-8');
 header('Cache-Control: no-cache, no-store, must-revalidate');
 header('X-Accel-Buffering: no');
 
+if (($_POST['action'] ?? '') === 'preflight') {
+    $preflightCsrf = (string)($_POST['csrf'] ?? '');
+    if (empty($_SESSION['install_csrf']) || !hash_equals($_SESSION['install_csrf'], $preflightCsrf)) respond('ERROR:0:Oturum doğrulanamadı.', 403);
+    $accessConfigExists = is_file(TARGET_DIR . DIRECTORY_SEPARATOR . '.rbarut33-access.php') || is_file(dirname(TARGET_DIR) . DIRECTORY_SEPARATOR . '.rbarut33-access.php');
+    $hasExistingDrupal = is_file(TARGET_DIR . DIRECTORY_SEPARATOR . 'composer.json') || is_file(TARGET_DIR . DIRECTORY_SEPARATOR . 'web' . DIRECTORY_SEPARATOR . 'index.php') || is_dir(TARGET_DIR . DIRECTORY_SEPARATOR . 'web' . DIRECTORY_SEPARATOR . 'core') || $accessConfigExists;
+    $_SESSION['repair_mode'] = $hasExistingDrupal;
+    $_SESSION['recovery_required'] = $hasExistingDrupal;
+    $_SESSION['recovery_file_ready'] = is_file(TARGET_DIR . DIRECTORY_SEPARATOR . 'rbarut33-recovery.php');
+    $preflight = runPreflight();
+    if ($preflight['ok']) $_SESSION['install_key'] = bin2hex(random_bytes(32));
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode(['ok'=>$preflight['ok'],'checks'=>$preflight['checks'],'install_key'=>$_SESSION['install_key'] ?? '', 'recovery_required'=>$hasExistingDrupal], JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
 if (($_POST['action'] ?? '') === 'remove') {
     $removeCsrf = (string)($_POST['csrf'] ?? '');
     if (empty($_SESSION['install_csrf']) || !hash_equals($_SESSION['install_csrf'], $removeCsrf)) {
@@ -333,11 +347,33 @@ if (($_POST['action'] ?? '') === 'remove') {
     if ($root === false || $documentRoot === false || rtrim($root, DIRECTORY_SEPARATOR) !== rtrim($documentRoot, DIRECTORY_SEPARATOR)) {
         respond('ERROR:0:Güvenlik doğrulaması başarısız. Yalnızca yayın dizinindeki içerik kaldırılabilir.', 403);
     }
+    $items = [];
+    $collect = static function(string $path) use (&$collect, &$items): void {
+        if (is_dir($path) && !is_link($path)) {
+            foreach (scandir($path) ?: [] as $child) {
+                if ($child === '.' || $child === '..') continue;
+                $collect($path . DIRECTORY_SEPARATOR . $child);
+            }
+        }
+        $items[] = $path;
+    };
     foreach (scandir(TARGET_DIR) ?: [] as $item) {
         if ($item === '.' || $item === '..') continue;
-        removeTree(TARGET_DIR . DIRECTORY_SEPARATOR . $item);
+        $collect(TARGET_DIR . DIRECTORY_SEPARATOR . $item);
     }
-    respond('SUCCESS:100:Kaldırma işlemi bu araç üzerinden gerçekleştirildi.');
+    $total = count($items);
+    if ($total === 0) { progress('REMOVE', 100, 'Kaldırılacak dosya veya klasör bulunamadı.'); respond('SUCCESS:100:Kaldırma tamamlandı.'); }
+    $removed = 0;
+    foreach ($items as $path) {
+        if (is_dir($path) && !is_link($path)) @rmdir($path);
+        else @unlink($path);
+        $removed++;
+        $remaining = $total - $removed;
+        $percent = (int)floor(($removed / $total) * 100);
+        echo 'REMOVE:' . $percent . ':' . $removed . ' / ' . $total . ' öğe kaldırıldı; ' . $remaining . ' öğe kaldı' . "\\n";
+        @ob_flush(); flush();
+    }
+    respond('SUCCESS:100:Kaldırma işlemi tamamlandı.');
 }
 
 $csrf = (string)($_POST['csrf'] ?? '');
