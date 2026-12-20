@@ -81,6 +81,12 @@ function runPreflight(): array {
     $checks[] = ['Yayın dizininde bulunma', $isSiteDocumentRoot, $rootDetail];
     $checks[] = ['PHP 8.3 veya üzeri', PHP_VERSION_ID >= 80300, 'Mevcut: ' . PHP_VERSION];
     $checks[] = ['PHP cURL uzantısı', extension_loaded('curl'), extension_loaded('curl') ? 'Etkin' : 'Etkin değil'];
+    $disabledFunctions = array_filter(array_map('trim', explode(',', (string) ini_get('disable_functions'))));
+    $processFunctions = ['proc_open', 'proc_close', 'proc_get_status'];
+    foreach ($processFunctions as $processFunction) {
+        $available = function_exists($processFunction) && !in_array($processFunction, $disabledFunctions, true);
+        $checks[] = ['PHP ' . $processFunction . ' fonksiyonu', $available, $available ? 'Etkin' : 'Devre dışı veya kullanılamıyor'];
+    }
     $needsZip = empty($_SESSION['repair_mode']);
     $checks[] = ['PHP ZipArchive uzantısı', !$needsZip || class_exists('ZipArchive'), $needsZip ? (class_exists('ZipArchive') ? 'Etkin' : 'Etkin değil') : 'Eksik dosya kontrolünde gerekli değil'];
     $checks[] = ['Güvenli rastgele anahtar üretimi', function_exists('random_bytes'), function_exists('random_bytes') ? 'Destekleniyor' : 'Desteklenmiyor'];
@@ -199,7 +205,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     }
     echo '<p>index.php dosyası, alan adınızın yayın yaptığı dizinde bulunmalıdır. Bu dizin hosting hizmetinize göre public_html, htdocs, httpdocs, www veya wwwroot olabilir. Mevcut Drupal kurulumu algılanırsa dosyalar kontrol edilir ve yalnızca eksik olanlar GitHub üzerinden HTTPS bağlantısıyla aktarılır. Mevcut dosyaların üzerine yazılmaz.</p><p>Otomatik oluşturulan erişim anahtarı, Drupal’ın veritabanı ve yönetici hesabı ayarları tamamlanana kadar kurulum sihirbazını korur.</p>';
     echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '"><input type="hidden" name="rbarut33_sid" value="' . $sessionId . '">';
-    echo '<section class="step active" data-step="1"><div class="step-count">AŞAMA 1 / 4</div><h3>Sunucu ön kontrolleri</h3><p>Önce sunucunun kurulum için gerekli koşulları sağlayıp sağlamadığı kontrol edilir..</p><ul class="check-list">';
+    echo '<section class="step active" data-step="1"><div class="step-count">AŞAMA 1 / 4</div><h3>Sunucu ön kontrolleri</h3><p>Önce sunucunun kurulum için gerekli koşulları sağlayıp sağlamadığı kontrol edilir.</p><div class="panel"><b>Drupal kurulum motoru için önemli</b><p>Drupal kurulum sihirbazı, Symfony Process üzerinden PHP <code>proc_open</code> fonksiyonunu kullanabilir. Bu fonksiyon kapalıysa dosyalar sunucuya aktarılsa bile Drupal kurulumu tamamlanamaz. Bu nedenle aşağıdaki kontrol başarısızsa kuruluma geçilmez.</p><p>PHP CLI ve Composer kullanılabilirliği web isteği içinden güvenilir biçimde doğrulanamaz. Hosting sağlayıcınızdan PHP CLI erişimini ve Composer 2.9.8 veya üzeri sürüm desteğini ayrıca teyit edin.</p></div><ul class="check-list">';
     echo '<p class="step-help">Ayrıntı: <a href="https://rbarut33.wordpress.com/2026/12/19/drupal-cms-2-3-1-tek-arsiv-kok-dizin-kurulum/#sunucu-on-kontrolleri" target="_blank" rel="noopener">Sunucu ön kontrolleri</a>.</p>';
     foreach ($preflight['checks'] as $check) {
         echo '<li style="color:' . ($check[1] ? '#006400' : '#a00000') . '">' . ($check[1] ? '✓ ' : '✗ ') . htmlspecialchars($check[0] . ': ' . $check[2], ENT_QUOTES, 'UTF-8') . '</li>';
