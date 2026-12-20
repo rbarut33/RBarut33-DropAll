@@ -181,11 +181,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
             'admin_sessions' => 'Yönetici hesabı ve oturum bilgileri (veritabanı kayıtları)'
         ];
         header('Content-Type: text/html; charset=utf-8');
-        echo '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dosyaları kaldır</title><style>*{box-sizing:border-box}body{font-family:Georgia,"Times New Roman",serif;background:#FAF3E0;color:#29231f;max-width:680px;margin:20px auto;padding:16px}h2{color:#800020}.panel{background:#fffaf0;border:1px solid #e8c98a;border-radius:9px;padding:14px;margin:12px 0}label{display:block;margin:12px 0;line-height:1.4}input[type=checkbox]{width:19px;height:19px;vertical-align:middle;margin-right:8px;accent-color:#006400}button{width:100%;padding:13px;border:0;border-radius:7px;background:#800020;color:white;font:bold 16px Georgia;margin-top:12px}.secondary{background:#6c6259}small{color:#665b50}</style></head><body><h2>Kaldırma seçenekleri</h2><p>İşaretli öğeler korunur. İşaretini kaldırdığınız öğeler ve diğer site dosyaları kaldırılır.</p><form method="post"><input type="hidden" name="rbarut33_sid" value="' . $sid . '"><input type="hidden" name="csrf" value="' . $removeCsrf . '"><input type="hidden" name="action" value="remove"><div class="panel">';
+        echo '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dosyaları kaldır</title><style>*{box-sizing:border-box}body{font-family:Georgia,"Times New Roman",serif;background:#FAF3E0;color:#29231f;max-width:900px;margin:32px auto;padding:30px 34px;border:1px solid #ead9b8;border-radius:16px;box-shadow:0 10px 32px rgba(70,45,25,.08)}h2{color:#800020}.panel{background:#fffdf8;border:1px solid #ead9b8;border-radius:12px;padding:18px 20px;margin:16px 0}label{display:block;margin:12px 0;line-height:1.5}input[type=checkbox]{width:19px;height:19px;vertical-align:middle;margin-right:8px;accent-color:#006400}button{width:auto;min-width:120px;padding:10px 18px;border:0;border-radius:8px;background:#800020;color:white;font:bold 15px Georgia;margin:0}.secondary{background:#6c6259}.remove-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}small{color:#665b50}@media(max-width:700px){body{max-width:none;min-height:100vh;margin:0;padding:22px 16px;border:0;border-radius:0;box-shadow:none}.panel{padding:14px}.remove-actions{justify-content:space-between}.remove-actions button{min-width:0;padding:10px 16px;font-size:14px}}@media(max-width:420px){body{padding:18px 13px}.remove-actions{gap:8px}.remove-actions button{padding:9px 12px}}</style></head><body><h2>Kaldırma seçenekleri</h2><p>İşaretli öğeler korunur. İşaretini kaldırdığınız öğeler ve diğer site dosyaları kaldırılır.</p><form method="post"><input type="hidden" name="rbarut33_sid" value="' . $sid . '"><input type="hidden" name="csrf" value="' . $removeCsrf . '"><input type="hidden" name="action" value="remove"><div class="panel">';
         foreach ($keepOptions as $path => $label) {
             echo '<label><input type="checkbox" name="keep[]" value="' . htmlspecialchars($path, ENT_QUOTES, 'UTF-8') . '" checked> ' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</label>';
         }
-        echo '</div><div class="panel"><label><input type="checkbox" name="confirm_remove" value="yes" required> Diğer site dosyalarının kaldırılacağını anladım.</label><small>Veritabanı bu araç tarafından silinmez. Yönetici hesabı ve oturum kayıtları veritabanında kalır. settings.php dosyası yalnızca ilk seçeneği işaretli bırakırsanız korunur. Temalar, modüller, görseller ve diğer site dosyaları kaldırılır.</small></div><button type="submit">Kaldırmayı başlat</button><button type="button" class="secondary" onclick="location.href=location.pathname+\'?sid=' . $sid . '\'">Geri</button></form></body></html>';
+        echo '</div><div class="panel"><label><input type="checkbox" name="confirm_remove" value="yes" required> Diğer site dosyalarının kaldırılacağını anladım.</label><small>Veritabanı bu araç tarafından silinmez. Yönetici hesabı ve oturum kayıtları veritabanında kalır. settings.php dosyası yalnızca ilk seçeneği işaretli bırakırsanız korunur. Temalar, modüller, görseller ve diğer site dosyaları kaldırılır.</small></div><div class="remove-actions"><button type="button" class="secondary" onclick="location.href=location.pathname+\'?sid=' . $sid . '\'">Geri</button><button type="submit">Kaldırmayı başlat</button></div></form></body></html>';
         exit;
     }
     if ($mode !== 'upload') {
@@ -215,17 +215,17 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<style>
     *,*::before,*::after{box-sizing:border-box}
     html{min-height:100%;background:#FAF3E0}
-    body{font-family:Georgia,"Times New Roman",serif;font-size:16px;line-height:1.5;width:min(100% - 24px,680px);margin:20px auto;padding:20px 16px;color:#29231f;background:#FAF3E0}
-    h1,h2,h3{color:#800020;line-height:1.25;margin:0 0 12px}
+    body{font-family:Georgia,"Times New Roman",serif;font-size:16px;line-height:1.55;width:min(100% - 40px,920px);margin:32px auto;padding:30px 34px;color:#29231f;background:#fffaf0;border:1px solid #ead9b8;border-radius:16px;box-shadow:0 10px 32px rgba(70,45,25,.08)}
+    h1,h2,h3{color:#800020;line-height:1.25;margin:0 0 14px}
     p{margin:9px 0 14px}
     form{width:100%;margin:0}
     .step{display:none}
     .step.active{display:block}
-    .step-count{font-size:13px;color:#665b50;margin-bottom:10px}
-    .panel{padding:15px;border:1px solid #e8c98a;border-radius:10px;background:#fffaf0;margin:12px 0}
-    .actions{display:flex;gap:10px;margin-top:18px}
-    .actions button{flex:1}
-    input,select,button{display:block;width:100%;max-width:100%;min-height:46px;margin:8px 0 14px;padding:11px;border:1px solid #b9a98c;border-radius:7px;font:inherit;color:#29231f;background:#fffdf7}
+    .step-count{font-size:12px;letter-spacing:.08em;color:#76685a;margin-bottom:12px}
+    .panel{padding:18px 20px;border:1px solid #ead9b8;border-radius:12px;background:#fffdf8;margin:16px 0}
+    .actions{display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:22px}
+    .actions button{width:auto;min-width:112px;flex:0 0 auto;margin:0;padding:10px 18px;min-height:40px}
+    input,select,button{display:block;width:100%;max-width:100%;min-height:44px;margin:8px 0 14px;padding:10px 12px;border:1px solid #c9b99d;border-radius:8px;font:inherit;color:#29231f;background:#fffdf7}
     input[type=checkbox],input[type=radio]{display:inline-block;width:20px;min-height:20px;margin:0 8px 0 0;padding:0;vertical-align:middle;accent-color:#006400}
     .panel label{display:block;margin:9px 0}
     button{background:#800020;color:#fff;border:0;font-weight:700;cursor:pointer}
@@ -252,8 +252,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     .key-row input{flex:1;min-width:0}
     .key-row button{width:auto;min-width:104px;flex:none;margin:8px 0 14px}
     #keyVerifyMessage{padding:9px 11px;border-radius:7px;background:#fff1ed}
-    @media(max-width:420px){.key-row{gap:6px}.key-row button{min-width:88px;padding:8px;font-size:14px}}
-    @media(max-width:520px){body{width:100%;margin:0;padding:16px 12px}.panel{padding:12px}.actions{gap:8px}.actions button{padding:10px 7px;font-size:14px}}
+    @media(min-width:900px){.step[data-step="1"]>.panel{padding:22px 24px}.check-list{columns:2;column-gap:34px}.check-list li{break-inside:avoid}}
+    @media(max-width:700px){body{width:100%;max-width:none;min-height:100vh;margin:0;padding:22px 18px;border:0;border-radius:0;box-shadow:none;background:#FAF3E0}.panel{padding:14px;border-radius:10px}.actions{justify-content:space-between;gap:10px}.actions button{min-width:0;padding:10px 16px;font-size:14px}}
+    @media(max-width:420px){body{padding:18px 14px;font-size:15px}.key-row{gap:6px}.key-row button{min-width:82px;padding:8px;font-size:13px}.actions button{padding:9px 13px}.step-count{font-size:11px}}
     </style></head><body>';
     echo '<h2>Drupal CMS 2.3.1 kurulumu</h2>';
     if (!empty($_SESSION['repair_mode'])) {
