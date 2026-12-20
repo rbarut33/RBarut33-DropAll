@@ -177,26 +177,15 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         $removeCsrf = htmlspecialchars($_SESSION['remove_csrf'], ENT_QUOTES, 'UTF-8');
         $sid = htmlspecialchars(session_id(), ENT_QUOTES, 'UTF-8');
         $keepOptions = [
-            'web/sites/default/settings.php' => 'Drupal veritabanı ayarları (settings.php)',
-            'web/sites/default/files' => 'Yüklenen dosyalar ve görseller',
-            'web/sites/default/services.yml' => 'Özel servis yapılandırması (services.yml)',
-            'web/sites/default/modules' => 'Siteye özel modüller',
-            'web/sites/default/themes' => 'Siteye özel temalar',
-            'web/modules/custom' => 'Özel Drupal modülleri',
-            'web/themes/custom' => 'Özel Drupal temaları',
-            '.htaccess' => 'Ana dizin .htaccess yapılandırması',
-            'web/.htaccess' => 'Web dizini .htaccess yapılandırması',
-            '.user.ini' => 'PHP yerel ayarları (.user.ini)',
-            'rbarut33-recovery.php' => 'RBarut33 kurtarma dosyası',
-            '.rbarut33-access.php' => 'Geçici erişim yapılandırması'
+            'web/sites/default/settings.php' => 'Veritabanı bağlantı bilgileri (settings.php)',
+            'admin_sessions' => 'Yönetici hesabı ve oturum bilgileri (veritabanı kayıtları)'
         ];
         header('Content-Type: text/html; charset=utf-8');
         echo '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dosyaları kaldır</title><style>*{box-sizing:border-box}body{font-family:Georgia,"Times New Roman",serif;background:#FAF3E0;color:#29231f;max-width:680px;margin:20px auto;padding:16px}h2{color:#800020}.panel{background:#fffaf0;border:1px solid #e8c98a;border-radius:9px;padding:14px;margin:12px 0}label{display:block;margin:12px 0;line-height:1.4}input[type=checkbox]{width:19px;height:19px;vertical-align:middle;margin-right:8px;accent-color:#006400}button{width:100%;padding:13px;border:0;border-radius:7px;background:#800020;color:white;font:bold 16px Georgia;margin-top:12px}.secondary{background:#6c6259}small{color:#665b50}</style></head><body><h2>Kaldırma seçenekleri</h2><p>İşaretli öğeler korunur. İşaretini kaldırdığınız öğeler ve diğer site dosyaları kaldırılır.</p><form method="post"><input type="hidden" name="rbarut33_sid" value="' . $sid . '"><input type="hidden" name="csrf" value="' . $removeCsrf . '"><input type="hidden" name="action" value="remove"><div class="panel">';
         foreach ($keepOptions as $path => $label) {
-            $checked = in_array($path, ['web/sites/default/settings.php','web/sites/default/files','web/sites/default/services.yml','web/sites/default/modules','web/sites/default/themes','web/modules/custom','web/themes/custom','.htaccess','web/.htaccess','.user.ini','rbarut33-recovery.php','.rbarut33-access.php'], true) ? ' checked' : '';
-            echo '<label><input type="checkbox" name="keep[]" value="' . htmlspecialchars($path, ENT_QUOTES, 'UTF-8') . '"' . $checked . '> ' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</label>';
+            echo '<label><input type="checkbox" name="keep[]" value="' . htmlspecialchars($path, ENT_QUOTES, 'UTF-8') . '" checked> ' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</label>';
         }
-        echo '</div><div class="panel"><label><input type="checkbox" name="confirm_remove" value="yes" required> Diğer site dosyalarının kaldırılacağını anladım.</label><small>Veritabanı silinmez. Yönetici oturum kayıtları veritabanında tutulur; settings.php korunursa veritabanı bağlantı ayarları da korunur.</small></div><button type="submit">Seçilen korumalarla kaldırmayı başlat</button><button type="button" class="secondary" onclick="location.href=location.pathname+\'?sid=' . $sid . '\'">Geri</button></form></body></html>';
+        echo '</div><div class="panel"><label><input type="checkbox" name="confirm_remove" value="yes" required> Diğer site dosyalarının kaldırılacağını anladım.</label><small>Veritabanı bu araç tarafından silinmez. Yönetici hesabı ve oturum kayıtları veritabanında kalır. settings.php dosyası yalnızca ilk seçeneği işaretli bırakırsanız korunur. Temalar, modüller, görseller ve diğer site dosyaları kaldırılır.</small></div><button type="submit">Kaldırmayı başlat</button><button type="button" class="secondary" onclick="location.href=location.pathname+\'?sid=' . $sid . '\'">Geri</button></form></body></html>';
         exit;
     }
     if ($mode !== 'upload') {
@@ -372,7 +361,7 @@ if ($action === 'remove') {
     if (empty($_SESSION['remove_csrf']) || !hash_equals($_SESSION['remove_csrf'], $csrf)) respond('ERROR:0:Kaldırma oturumu doğrulanamadı. Sayfayı yenileyin.', 403);
     unset($_SESSION['remove_csrf']);
     if (($_POST['confirm_remove'] ?? '') !== 'yes') respond('ERROR:0:Kaldırma onayı verilmedi.', 400);
-    $allowed = ['web/sites/default/settings.php','web/sites/default/files','web/sites/default/services.yml','web/sites/default/modules','web/sites/default/themes','web/modules/custom','web/themes/custom','.htaccess','web/.htaccess','.user.ini','rbarut33-recovery.php','.rbarut33-access.php'];
+    $allowed = ['web/sites/default/settings.php'];
     $keep = array_values(array_intersect($allowed, array_map('strval', (array)($_POST['keep'] ?? []))));
     $ok = true;
     foreach (scandir(TARGET_DIR) ?: [] as $item) {
