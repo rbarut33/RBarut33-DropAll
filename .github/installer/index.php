@@ -366,7 +366,7 @@ if (($_POST['action'] ?? '') === 'remove') {
     }
     $total = count($items);
     if ($total === 0) {
-        echo "REMOVE:100:Temizlenecek başka dosya veya klasör yok; yayın dizini zaten boş.\\n";
+        echo "REMOVE:100:Temizlenecek başka dosya veya klasör yok; yayın dizini zaten boş.\n";
         @ob_flush(); flush();
         respond('SUCCESS:100:Yayın dizini zaten boş; kaldırılacak içerik bulunamadı.');
     }
@@ -381,7 +381,7 @@ if (($_POST['action'] ?? '') === 'remove') {
         }
         $remaining = $total - $removed - count($failed);
         $percent = (int)floor((($removed + count($failed)) / $total) * 100);
-        echo 'REMOVE:' . $percent . ':' . $removed . ' / ' . $total . ' öğe kaldırıldı; ' . $remaining . ' öğe kaldı; başarısız: ' . count($failed) . "\\n";
+        echo 'REMOVE:' . $percent . ':' . $removed . ' / ' . $total . ' öğe kaldırıldı; ' . $remaining . ' öğe kaldı; başarısız: ' . count($failed) . "\n";
         @ob_flush(); flush();
     }
     if ($failed) {
