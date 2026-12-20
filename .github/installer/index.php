@@ -467,7 +467,7 @@ curl_setopt_array($treeHandle, [
     CURLOPT_CONNECTTIMEOUT => 30,
     CURLOPT_TIMEOUT => 120,
     CURLOPT_FAILONERROR => true,
-    CURLOPT_USERAGENT => 'RBarut33-Drupal-Installer/1.0',
+    CURLOPT_USERAGENT => 'RBarut33-MultiPlatform-Installer/1.0',
     CURLOPT_HTTPHEADER => ['Accept: application/vnd.github+json'],
 ]);
 $treeBody = curl_exec($treeHandle);
@@ -654,6 +654,21 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
     }
 
     $total = $zip->numFiles;
+    // ZIP arşivinin tek bir üst klasörü varsa onu atla; Joomla gibi kök dizine
+    // doğrudan dosya yerleştiren paketlerde ilk yol bileşenini koru.
+    $topLevel = [];
+    $rootLevelFiles = 0;
+    for ($scan = 0; $scan < $total; $scan++) {
+        $scanName = $zip->getNameIndex($scan);
+        if (!is_string($scanName) || $scanName === '') continue;
+        $scanParts = explode('/', str_replace('\\\\', '/', $scanName));
+        if (count($scanParts) === 1) {
+            $rootLevelFiles++;
+        } else {
+            $topLevel[$scanParts[0]] = true;
+        }
+    }
+    $stripArchiveRoot = ($rootLevelFiles === 0 && count($topLevel) === 1);
     $lastExtractPct = -1;
     $addedFiles = 0;
     $skippedExisting = 0;
@@ -673,8 +688,10 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
             $zip->close();
             failInstall('ZIP içinde güvenli olmayan dosya yolu bulundu.', $archive);
         }
-        if (count($parts) < 2) continue;
-        array_shift($parts);
+        if ($stripArchiveRoot) {
+            if (count($parts) < 2) continue;
+            array_shift($parts);
+        }
         $relative = implode('/', $parts);
         if ($relative === '') continue;
         $destination = TARGET_DIR . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
@@ -739,9 +756,9 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
 
 $requiredByPlatform=[
 'dropall'=>['composer.json','composer.lock','vendor/autoload.php','web/index.php','web/core/lib/Drupal.php','web/core/install.php'],
-'wordpress'=>['index.php','wp-load.php','wp-settings.php','wp-admin/index.php','wp-includes/version.php'],
-'joomla'=>['index.php','administrator/index.php','includes/defines.php','installation/index.php'],
-'processwire'=>['index.php','install.php','wire/core/ProcessWire.php','wire/config.php'],
+'wordpress'=>['.rbarut33-new-index.php','wp-load.php','wp-settings.php','wp-admin/index.php','wp-includes/version.php'],
+'joomla'=>['.rbarut33-new-index.php','administrator/index.php','includes/defines.php','installation/index.php'],
+'processwire'=>['.rbarut33-new-index.php','install.php','wire/core/ProcessWire.php','site-default/config.php'],
 ];
 $required=$requiredByPlatform[$selectedPlatform];
 foreach ($required as $index => $file) {
