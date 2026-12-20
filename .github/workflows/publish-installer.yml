@@ -16,13 +16,14 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
-      - name: Set up PHP for syntax validation
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-      - name: Validate installer PHP syntax
-        run: php -l index.php
-      - name: Publish installer asset
+      - name: Download the newly published installer
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload v1 index.php#install.php --clobber
+        run: gh release download v1 --pattern index.php --dir .
+      - name: Replace the release installer filename
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mv index.php install.php
+          gh release upload v1 install.php --clobber
+          gh release delete-asset v1 index.php --yes
