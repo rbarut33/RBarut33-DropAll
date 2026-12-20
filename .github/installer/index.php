@@ -356,23 +356,39 @@ if (($_POST['action'] ?? '') === 'remove') {
         }
         $items[] = $path;
     };
+    $installerPath = realpath(__FILE__);
     foreach (scandir(TARGET_DIR) ?: [] as $item) {
         if ($item === '.' || $item === '..') continue;
-        $collect(TARGET_DIR . DIRECTORY_SEPARATOR . $item);
+        $itemPath = TARGET_DIR . DIRECTORY_SEPARATOR . $item;
+        // Kurulum aracı kendisini silmez; böylece boş dizinde tekrar çalıştırılabilir.
+        if ($installerPath !== false && realpath($itemPath) === $installerPath) continue;
+        $collect($itemPath);
     }
     $total = count($items);
-    if ($total === 0) { progress('REMOVE', 100, 'Kaldırılacak dosya veya klasör bulunamadı.'); respond('SUCCESS:100:Kaldırma tamamlandı.'); }
+    if ($total === 0) {
+        echo "REMOVE:100:Temizlenecek başka dosya veya klasör yok; yayın dizini zaten boş.\\n";
+        @ob_flush(); flush();
+        respond('SUCCESS:100:Yayın dizini zaten boş; kaldırılacak içerik bulunamadı.');
+    }
     $removed = 0;
+    $failed = [];
     foreach ($items as $path) {
-        if (is_dir($path) && !is_link($path)) @rmdir($path);
-        else @unlink($path);
-        $removed++;
-        $remaining = $total - $removed;
-        $percent = (int)floor(($removed / $total) * 100);
-        echo 'REMOVE:' . $percent . ':' . $removed . ' / ' . $total . ' öğe kaldırıldı; ' . $remaining . ' öğe kaldı' . "\\n";
+        $ok = (is_dir($path) && !is_link($path)) ? @rmdir($path) : @unlink($path);
+        if (!$ok && file_exists($path)) {
+            $failed[] = $path;
+        } else {
+            $removed++;
+        }
+        $remaining = $total - $removed - count($failed);
+        $percent = (int)floor((($removed + count($failed)) / $total) * 100);
+        echo 'REMOVE:' . $percent . ':' . $removed . ' / ' . $total . ' öğe kaldırıldı; ' . $remaining . ' öğe kaldı; başarısız: ' . count($failed) . "\\n";
         @ob_flush(); flush();
     }
-    respond('SUCCESS:100:Kaldırma işlemi tamamlandı.');
+    if ($failed) {
+        $first = str_replace(TARGET_DIR . DIRECTORY_SEPARATOR, '', $failed[0]);
+        respond('ERROR:0:' . count($failed) . ' öğe kaldırılamadı. İlk sorunlu öğe: ' . $first, 500);
+    }
+    respond('SUCCESS:100:Kaldırma işlemi tamamlandı. Kurulum aracı korundu.');
 }
 
 $csrf = (string)($_POST['csrf'] ?? '');
