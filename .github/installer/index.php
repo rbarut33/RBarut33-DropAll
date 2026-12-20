@@ -8,9 +8,13 @@ declare(strict_types=1);
  * No Composer, Git, SSH, PHP CLI or proc_open is used.
  */
 
-const ARCHIVE_URL = 'https://github.com/rbarut33/RBarut33-DropAll/archive/refs/heads/package.zip';
-const TREE_URL = 'https://api.github.com/repos/rbarut33/RBarut33-DropAll/git/trees/package?recursive=1';
-const RAW_BASE_URL = 'https://raw.githubusercontent.com/rbarut33/RBarut33-DropAll/package/';
+$PLATFORMS = [
+'dropall'=>['label'=>'DropAll','archive'=>'https://github.com/rbarut33/RBarut33-DropAll/archive/refs/heads/main.zip','home'=>'web/core/install.php'],
+'wordpress'=>['label'=>'WordPress','archive'=>'https://wordpress.org/latest.zip','home'=>'wp-admin/install.php'],
+'joomla'=>['label'=>'Joomla','archive'=>'https://downloads.joomla.org/cms/joomla6/6-2-2/Joomla_6-2-2-Stable-Full_Package.zip?format=zip','home'=>'installation/index.php'],
+'processwire'=>['label'=>'ProcessWire','archive'=>'https://github.com/processwire/processwire/archive/refs/heads/master.zip','home'=>'install.php'],
+];
+function platformConfig(): array { global $PLATFORMS; $key=(string)($_SESSION['selected_platform']??'dropall'); return $PLATFORMS[$key]??$PLATFORMS['dropall']; }
 $installerDirectory = __DIR__;
 $targetDirectory = (basename($installerDirectory) === 'web' && is_file($installerDirectory . DIRECTORY_SEPARATOR . 'index.php'))
     ? dirname($installerDirectory)
@@ -81,7 +85,7 @@ function runPreflight(): array {
     $checks[] = ['Yayın dizininde bulunma', $isSiteDocumentRoot, $rootDetail];
     $checks[] = ['PHP 8.3 veya üzeri', PHP_VERSION_ID >= 80300, 'Mevcut: ' . PHP_VERSION];
     $checks[] = ['PHP cURL uzantısı', extension_loaded('curl'), extension_loaded('curl') ? 'Etkin' : 'Etkin değil'];
-    $needsZip = empty($_SESSION['repair_mode']);
+    $needsZip = true;
     $checks[] = ['PHP ZipArchive uzantısı', !$needsZip || class_exists('ZipArchive'), $needsZip ? (class_exists('ZipArchive') ? 'Etkin' : 'Etkin değil') : 'Eksik dosya kontrolünde gerekli değil'];
     $checks[] = ['Güvenli rastgele anahtar üretimi', function_exists('random_bytes'), function_exists('random_bytes') ? 'Destekleniyor' : 'Desteklenmiyor'];
     $checks[] = ['Oturum desteği', function_exists('session_start'), function_exists('session_start') ? 'Destekleniyor' : 'Desteklenmiyor'];
@@ -96,7 +100,7 @@ function runPreflight(): array {
     $networkOk = false;
     $networkDetail = 'Bağlantı kurulamadı';
     if (function_exists('curl_init')) {
-        $checkUrl = !empty($_SESSION['repair_mode']) ? TREE_URL : ARCHIVE_URL;
+        $checkUrl = platformConfig()['archive'];
         $ch = curl_init($checkUrl);
         curl_setopt_array($ch, [
             CURLOPT_NOBODY => true,
@@ -104,7 +108,7 @@ function runPreflight(): array {
             CURLOPT_MAXREDIRS => 5,
             CURLOPT_CONNECTTIMEOUT => 15,
             CURLOPT_TIMEOUT => 30,
-            CURLOPT_USERAGENT => 'RBarut33-Drupal-Installer/1.0',
+            CURLOPT_USERAGENT => 'RBarut33-MultiPlatform-Installer/1.0',
             CURLOPT_HTTPHEADER => ['Accept: application/vnd.github+json'],
             CURLOPT_RETURNTRANSFER => true,
         ]);
@@ -132,13 +136,16 @@ function readOwnerRecoveryCode(): string {
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     unset($_SESSION['repair_mode'], $_SESSION['recovery_required'], $_SESSION['recovery_file_ready'], $_SESSION['install_key']);
+    $defaultPlatform=strtolower((string)($_GET['platform']??'dropall'));
+    if(!in_array($defaultPlatform,['dropall','wordpress','joomla','processwire'],true))$defaultPlatform='dropall';
+    $_SESSION['selected_platform']=$defaultPlatform;
     $preflight = ['ok' => false, 'checks' => []];
     $_SESSION['install_csrf'] = bin2hex(random_bytes(24));
     $csrf = htmlspecialchars($_SESSION['install_csrf'], ENT_QUOTES, 'UTF-8');
     $sessionId = htmlspecialchars(session_id(), ENT_QUOTES, 'UTF-8');
     $generatedKey = htmlspecialchars((string)($_SESSION['install_key'] ?? ''), ENT_QUOTES, 'UTF-8');
     header('Content-Type: text/html; charset=utf-8');
-    echo '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Drupal CMS 2.3.1 Kurulumu</title>';
+    echo '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RBarut33 Kurulum Aracı</title>';
     echo '<style>
     *,*::before,*::after{box-sizing:border-box}
     html{min-height:100%;background:#FAF3E0}
@@ -184,39 +191,42 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     .mode-choice button{min-height:48px;margin:0}
     .mode-card{border:1px solid #e8c98a;border-radius:12px;background:#fffaf0;padding:16px;margin:12px 0}
     .mode-card p{margin-bottom:0;color:#51483f}
+    .platform-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+    .platform-choice{margin:0;min-height:46px;text-align:left;background:#fffdf7;color:#29231f;border:1px solid #b9a98c}
+    .platform-choice.selected{border:2px solid #006400;background:#edf8ed;color:#006400}
+    .modal-backdrop{position:fixed;inset:0;z-index:30;background:rgba(30,20,15,.42);display:flex;align-items:center;justify-content:center;padding:18px}
+    .modal-backdrop[hidden]{display:none}
+    .modal-panel{width:min(100%,340px);padding:16px;border:1px solid #e8c98a;border-radius:12px;background:#fffaf0;box-shadow:0 12px 40px rgba(0,0,0,.2)}
+    .modal-panel p{margin:8px 0 14px}
+    .modal-panel .actions button{margin:0}
     .danger{background:#8b1e1e!important}
     .success-mark{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;background:#e7f4e8;color:#006400;font-size:30px;font-weight:bold;margin:10px 0}
     .step.active{animation:appear .16s ease-out}
     @keyframes appear{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:none}}
     @media(max-width:520px){body{width:100%;margin:0;padding:16px 12px}.panel,.mode-card{padding:12px}.actions{gap:8px}.actions button,.mode-choice button{padding:10px 7px;font-size:14px}}
     </style></head><body>';
-    echo '<h2>Drupal CMS 2.3.1</h2><p class="step-help">Kurulum yönetim aracı</p>';
+    echo '<h2>RBarut33 Kurulum Aracı</h2><p class="step-help">Kurulum yönetim aracı</p>';
 
-    echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '"><input type="hidden" name="rbarut33_sid" value="' . $sessionId . '">';
+    echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '"><input type="hidden" name="rbarut33_sid" value="' . $sessionId . '"><input type="hidden" id="selected_platform" name="selected_platform" value="' . htmlspecialchars($defaultPlatform, ENT_QUOTES, 'UTF-8') . '">';
     echo '<section class="step active" data-step="0"><div class="mode-card"><h3>Ne yapmak istiyorsunuz?</h3><p>Devam etmek istediğiniz işlemi seçin.</p><div class="mode-choice"><button type="button" id="chooseInstall">Yüklemek</button><button type="button" id="chooseRemove" class="danger">Kaldırmak</button></div></div></section>';
-    echo '<section class="step" data-step="1"><div class="step-count">AŞAMA 1 / 4</div><h3>Sunucu ön kontrolleri</h3><p>Yükleme seçildi. Sunucu ve mevcut dosyalar şimdi kontrol ediliyor.</p><ul class="check-list" id="preflightChecks"><li>Kontrol başlatılmaya hazır.</li></ul><p id="preflightStatus" role="status"></p><button type="button" class="next" data-next="2" id="preflightNext" disabled>İleri</button><p class="step-help">Ayrıntı: <a href="https://rbarut33.wordpress.com/2026/12/19/drupal-cms-2-3-1-tek-arsiv-kok-dizin-kurulum/#sunucu-on-kontrolleri" target="_blank" rel="noopener">Sunucu ön kontrolleri</a>.</p></section>';
-    echo '<section class="step" data-step="2"><div class="step-count">AŞAMA 2 / 4</div><h3>Kurulum erişim anahtarı</h3><p>Bu anahtar, Drupal kurulum sihirbazına erişimi korur. Veritabanı ve yönetici hesabı dâhil Drupal kurulumu tamamlandığında koruma otomatik kaldırılır..</p>';
-    echo '<p class="step-help">Ayrıntı: <a href="https://rbarut33.wordpress.com/2026/12/19/drupal-cms-2-3-1-tek-arsiv-kok-dizin-kurulum/#kurulum-anahtari-guvenligi" target="_blank" rel="noopener">Erişim anahtarı</a>.</p>';
+    echo '<section class="step" data-step="1"><div class="step-count">KURULUM SEÇİMİ</div><h3>Hangi platformu yüklemek istiyorsunuz?</h3><p>Yalnızca bir platform seçilebilir. Varsayılan seçim DropAll olarak gelir.</p><div class="panel platform-list"><button type="button" class="platform-choice" data-platform="dropall">✓ DropAll</button><button type="button" class="platform-choice" data-platform="wordpress">○ WordPress</button><button type="button" class="platform-choice" data-platform="joomla">○ Joomla</button><button type="button" class="platform-choice" data-platform="processwire">○ ProcessWire</button></div><button type="button" id="runPreflight">Sunucu kontrollerini başlat</button><ul class="check-list" id="preflightChecks"><li>Kontrol başlatılmaya hazır.</li></ul><p id="preflightStatus" role="status"></p><button type="button" class="next" data-next="2" id="preflightNext" disabled>İleri</button></section>';
+    echo '<div id="platformConfirm" class="modal-backdrop" hidden><div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="platformConfirmTitle"><b id="platformConfirmTitle">Kurulum seçimini değiştirmek istiyor musunuz?</b><p id="platformConfirmText"></p><div class="actions"><button type="button" class="secondary" id="cancelPlatformChange">Vazgeç</button><button type="button" id="confirmPlatformChange">Evet, değiştir</button></div></div></div>';
+    echo '<section class="step" data-step="2"><div class="step-count">AŞAMA 2 / 4</div><h3>Kurulum erişim anahtarı</h3><p>Kuruluma geçmeden önce anahtarı kopyalayıp doğrulama alanına yapıştırın.</p>';
+    
     echo '<div class="panel" id="recoveryPanel" hidden><b>Mevcut site için sahiplik doğrulaması</b><p>Hosting dosya yöneticisinde proje ana dizinindeki <code>rbarut33-recovery.php</code> dosyasına tanımladığınız kurtarma kodunu girin.</p><label for="recovery_code">Site sahibinin kurtarma kodu</label><input id="recovery_code" name="recovery_code" type="password" autocomplete="off" placeholder="Kurtarma kodu"></div>';
     echo '<label for="generated_key">Yeni kurulum erişim anahtarı</label><div class="key-row"><input class="key-field" id="generated_key" type="text" value="" readonly><button type="button" id="copyKey" class="green">Kopyala</button></div>';
-    echo '<label for="verify_key">Doğrulamak için buraya yapıştır</label><div class="key-row"><input id="verify_key" name="verify_key" type="text" autocomplete="off" spellcheck="false" placeholder="Kopyaladığınız anahtarı buraya yapıştırın"><button type="button" id="pasteKey" class="secondary">Yapıştır</button></div><p id="keyVerifyMessage" role="status" style="color:#a00000;font-weight:bold">Kurulum henüz doğrulanmadı. Önce anahtarı kopyalayıp doğrulama alanına yapıştırın.</p><div class="panel"><b>Önemli: Geçici erişim dosyası hakkında</b><p>Gizli erişim dosyası şu anda henüz oluşturulmuş değildir. Kurulum dosyaları başarıyla aktarıldığında otomatik olarak oluşturulur ve <code>index.php</code> ile aynı klasöre <code>.rbarut33-access.php</code> adıyla kaydedilir. Dosya adının başındaki nokta nedeniyle gizli dosya olarak görünür. Kurulum tamamlandıktan sonra Drupal’ın kurulum sihirbazı bu dosyayı otomatik siler.</p><p>Dosya yöneticinizde gizli dosyaları göster seçeneği açık olsa bile dosyayı kurulum tamamlanmadan önce göremezsiniz; çünkü henüz oluşturulmamıştır. Kurulumdan sonra görünmüyorsa klasör görünümünü yenileyin ve doğru klasörde olduğunuzu kontrol edin. Dosyayı açmanız veya elle düzenlemeniz gerekmez.</p></div><small>Anahtarın kopyalandığını doğrulamak için doğrulama alanına yapıştırmanız gerekir.</small>';
-    echo '<div class="panel"><b>Mevcut dosyalar</b><p>Mevcut dosyalar korunur. Yalnızca eksik dosyalar aktarılır; üzerine yazma seçeneği bulunmaz.</p>';
+    echo '<label for="verify_key">Doğrulamak için buraya yapıştır</label><div class="key-row"><input id="verify_key" name="verify_key" type="text" autocomplete="off" spellcheck="false" placeholder="Kopyaladığınız anahtarı buraya yapıştırın"><button type="button" id="pasteKey" class="secondary">Yapıştır</button></div><p id="keyVerifyMessage" role="status" style="color:#a00000;font-weight:bold">Kurulum henüz doğrulanmadı. Önce anahtarı kopyalayıp doğrulama alanına yapıştırın.</p><small>Bu anahtar yalnızca kurulum oturumu için kullanılır.</small>
+    echo '<div class="panel"><b>Kurulum</b><p>Yalnızca boş yayın dizinine tam kurulum paketi aktarılır. Mevcut bir platformun üzerine yazılmaz.</p>';
     echo '<label><input type="checkbox" name="remove_installer" value="yes" checked> Kurulum dosyasını sil</label></div>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="1">Geri</button><button type="button" class="next" data-next="3">Kuruluma geç</button></div></section>';
     echo '<section class="step" data-step="3"><div class="step-count">AŞAMA 3 / 4</div><h3>Dosyaların kontrolü ve aktarılması</h3>';
-    if (!empty($_SESSION['repair_mode'])) {
-        echo '<p>GitHub deposundaki dosya listesi incelenir. Sunucuda zaten bulunan dosyalar atlanır; yalnızca eksik dosyalar tek tek indirilir. Mevcut dosyaların üzerine yazılmaz. Bu aşamada sayfayı kapatmayın..</p>';
-        echo '<p class="step-help">Ayrıntı: <a href="https://rbarut33.wordpress.com/2026/12/19/drupal-cms-2-3-1-tek-arsiv-kok-dizin-kurulum/#dosya-aktarimi-ilerleme" target="_blank" rel="noopener">Dosya aktarımı</a>.</p>';
-    } else {
-        echo '<p>İlk kurulum için tam Drupal paketi hosting sunucusuna indirilir ve hedef dizine çıkarılır. Hedefte zaten bulunan dosyalar korunur; mevcut dosyaların üzerine yazılmaz..</p>';
-        echo '<p class="step-help">Ayrıntı: <a href="https://rbarut33.wordpress.com/2026/12/19/drupal-cms-2-3-1-tek-arsiv-kok-dizin-kurulum/#indirme-kurulum-yontemleri" target="_blank" rel="noopener">İndirme ve kurulum yöntemi</a>.</p>';
-    }
+    echo '<p>Seçilen platformun tam ZIP paketi indirilir, güvenli biçimde açılır ve temel kurulum dosyaları doğrulanır. Bu aşamada sayfayı kapatmayın.</p>';
     echo '<div class="progress-summary" id="progressSummary"><strong id="currentProgress">Henüz başlamadı · %0</strong><span id="currentDetail">Kurulum başlatıldığında işlem durumu burada sabit olarak gösterilir.</span></div>';
     echo '<div class="stage"><span>1. Paket veya eksik dosyaları indirme</span><span class="stage-percent" id="downloadPct">%0</span></div><div class="track"><div class="fill" id="downloadBar"></div></div><div class="stage"><span>2. Dosyaları hedef dizine yerleştirme</span><span class="stage-percent" id="extractPct">%0</span></div><div class="track"><div class="fill" id="extractBar"></div></div><div class="stage"><span>3. Temel dosyaları doğrulama</span><span class="stage-percent" id="verifyPct">%0</span></div><div class="track"><div class="fill" id="verifyBar"></div></div>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="2" id="backToOptions">Geri</button><button id="start" type="submit">Kurulumu başlat</button></div><div class="log-head"><b>İşlem kayıtları</b><button type="button" id="copyLogs" class="secondary">Hata kayıtlarını kopyala</button></div><pre id="log">Kurulum başlatılmaya hazır.</pre></section>';
     echo '<section class="step" data-step="5"><input type="hidden" name="confirm_remove" value="yes"><div class="step-count">KALDIRMA İŞLEMİ</div><div class="mode-card"><h3>Kaldırmayı başlatmak istiyor musunuz?</h3><p>Bu işlem, bu kurulum aracının bulunduğu yayın dizinindeki dosya ve klasörleri kaldırır. İşlem geri alınamaz.</p></div><div class="progress-summary" id="removeProgress" hidden><strong id="removeProgressTitle">Temizleniyor... %0</strong><span id="removeProgressDetail">Silme işlemi bekleniyor.</span><div class="track"><div class="fill" id="removeProgressBar"></div></div></div><div class="actions"><button type="button" class="secondary" id="backFromRemove">Geri</button><button type="button" class="danger" id="confirmRemove">Kaldırmayı başlat</button></div><pre id="removeLog" hidden></pre></section>';
     echo '<section class="step" data-step="6"><div class="success-mark">✓</div><h3 style="color:#006400">Tebrikler!</h3><p>Kaldırma işlemi tamamlandı.</p><div class="panel"><b>Önemli bilgi</b><p>Kaldırma işlemi bu araç üzerinden gerçekleştirildi.</p></div></section>';
-    echo '<section class="step" data-step="4"><div class="step-count">AŞAMA 4 / 4</div><h3 style="color:#006400">Kurulum tamamlandı</h3><p>Drupal dosyaları hedef dizine aktarıldı. Geçici erişim dosyası <code>.rbarut33-access.php</code>, <code>index.php</code> dosyasının bulunduğu klasöre kaydedildi. Dosya adının başındaki nokta nedeniyle gizlidir. Drupal kurulum sihirbazındaki veritabanı ve yönetici hesabı işlemleri tamamlandığında bu dosya otomatik olarak silinir; elle açmanız veya silmeniz gerekmez.</p><p>Kurulum dosyası sizi otomatik olarak başka bir sayfaya yönlendirmez. Site kurulum ekranını açmak isterseniz aşağıdaki düğmeye kendiniz basın.</p><button type="button" id="goSite">Site kurulum ekranını aç</button><p class="step-help">Ayrıntı: <a href="https://rbarut33.wordpress.com/2026/12/19/drupal-cms-2-3-1-tek-arsiv-kok-dizin-kurulum/#kurulumun-tamamlanmasi" target="_blank" rel="noopener">Kurulum sonrası adımlar</a>.</p></section>';
+    echo '<section class="step" data-step="4"><div class="step-count">AŞAMA 4 / 4</div><h3 style="color:#006400">Kurulum tamamlandı</h3><p>Seçilen platformun tam kurulum paketi yayın dizinine aktarıldı. Kurulumu tamamlamak için platformun kendi kurulum sihirbazını açın.</p><button type="button" id="goSite">Kurulum sihirbazını aç</button><p class="step-help">Kurulum sihirbazı açılmazsa işlem kayıtlarını kontrol edin.</p></section>';
     echo '</form>';
     echo '<script>
     const form=document.getElementById("installer"),log=document.getElementById("log"),btn=document.getElementById("start");
@@ -225,9 +235,17 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     const pctLabels={DOWNLOAD:document.getElementById("downloadPct"),EXTRACT:document.getElementById("extractPct"),VERIFY:document.getElementById("verifyPct")};
     const progressTitle=document.getElementById("currentProgress"),progressDetail=document.getElementById("currentDetail");
     const actionField=document.createElement("input");actionField.type="hidden";actionField.name="action";actionField.value="install";form.appendChild(actionField);
-    document.getElementById("chooseInstall").addEventListener("click",async()=>{
-      const button=document.getElementById("chooseInstall");button.disabled=true;button.textContent="Kontrol ediliyor...";
-      showStep(1);
+    const platformField=document.getElementById("selected_platform"),platformModal=document.getElementById("platformConfirm");
+    let selectedPlatform=platformField.value,pendingPlatform="";
+    const platformNames={dropall:"DropAll",wordpress:"WordPress",joomla:"Joomla",processwire:"ProcessWire"};
+    function paintPlatform(){document.querySelectorAll(".platform-choice").forEach(b=>{const on=b.dataset.platform===selectedPlatform;b.classList.toggle("selected",on);b.textContent=(on?"✓ ":"○ ")+platformNames[b.dataset.platform];});}
+    document.querySelectorAll(".platform-choice").forEach(b=>b.addEventListener("click",()=>{const next=b.dataset.platform;if(next===selectedPlatform)return;pendingPlatform=next;document.getElementById("platformConfirmText").textContent=platformNames[next]+" seçeneğine geçilecek. Önceki seçim değiştirilecek.";platformModal.hidden=false;}));
+    document.getElementById("cancelPlatformChange").addEventListener("click",()=>{pendingPlatform="";platformModal.hidden=true;paintPlatform();});
+    document.getElementById("confirmPlatformChange").addEventListener("click",()=>{if(pendingPlatform){selectedPlatform=pendingPlatform;platformField.value=selectedPlatform;paintPlatform();}pendingPlatform="";platformModal.hidden=true;document.getElementById("preflightChecks").innerHTML="<li>Yeni seçim için kontrol başlatılmaya hazır.</li>";document.getElementById("preflightStatus").textContent="";document.getElementById("preflightNext").disabled=true;});
+    paintPlatform();
+    document.getElementById("chooseInstall").addEventListener("click",()=>showStep(1));
+    document.getElementById("runPreflight").addEventListener("click",async()=>{
+      const button=document.getElementById("runPreflight");button.disabled=true;button.textContent="Kontrol ediliyor...";
       try{
         const data=new FormData(form);data.set("action","preflight");
         const response=await fetch(location.href,{method:"POST",body:data,cache:"no-store"});
@@ -241,7 +259,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         document.getElementById("recoveryPanel").hidden=!result.recovery_required;
         if(result.recovery_required){document.getElementById("recovery_code").required=true;}
       }catch(error){document.getElementById("preflightStatus").textContent="Kontrol yapılamadı: "+error.message;}
-      finally{button.disabled=false;button.textContent="Yüklemek";}
+      finally{button.disabled=false;button.textContent="Sunucu kontrollerini başlat";}
     });
     document.getElementById("chooseRemove").addEventListener("click",()=>showStep(5));
     document.getElementById("backFromRemove").addEventListener("click",()=>showStep(0));
@@ -284,7 +302,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     const copyLogsButton=document.getElementById("copyLogs");
     if(copyLogsButton){copyLogsButton.addEventListener("click",async()=>{const textToCopy=log?log.textContent:"";try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(textToCopy);}else{const temp=document.createElement("textarea");temp.value=textToCopy;temp.style.position="fixed";temp.style.opacity="0";document.body.appendChild(temp);temp.select();const ok=document.execCommand("copy");temp.remove();if(!ok)throw new Error("Kopyalama başarısız");}copyLogsButton.textContent="Kayıtlar kopyalandı";}catch(err){if(log){log.focus();const range=document.createRange();range.selectNodeContents(log);const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);}copyLogsButton.textContent="Kayıtları seçin";}});}
     if(copyButton&&keyField){copyButton.addEventListener("click",async()=>{try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(keyField.value);}else{keyField.focus();keyField.select();keyField.setSelectionRange(0,keyField.value.length);if(!document.execCommand("copy"))throw new Error("Kopyalama desteklenmiyor");}copyButton.textContent="Kopyalandı";if(verifyMessage)verifyMessage.textContent="Kod kopyalandı. Şimdi yan taraftaki doğrulama alanına yapıştırın.";if(verifyField)verifyField.focus();}catch(err){keyField.focus();keyField.select();keyField.setSelectionRange(0,keyField.value.length);addLine("Anahtar seçildi. Cihazınızın Kopyala komutunu kullanın.");if(verifyMessage)verifyMessage.textContent="Kopyalama tamamlanamadı. Anahtarı seçip cihazınızın Kopyala komutunu kullanın, ardından doğrulama alanına yapıştırın.";}});}
-    function goToSite(){window.location.href=new URL("' . (basename(__DIR__) === 'web' ? 'core/install.php' : 'web/core/install.php') . '",window.location.href).href;}
+    function goToSite(){const paths={dropall:"web/core/install.php",wordpress:"wp-admin/install.php",joomla:"installation/index.php",processwire:"install.php"};window.location.href=new URL(paths[platformField.value]||paths.dropall,window.location.href).href;}
     document.getElementById("goSite").addEventListener("click",goToSite);
     form.addEventListener("submit",async e=>{e.preventDefault();if(!btn)return;actionField.value="install";btn.disabled=true;document.getElementById("backToOptions").disabled=true;log.textContent="Sunucuya bağlanılıyor.\\n";
       try{
@@ -318,17 +336,25 @@ header('Cache-Control: no-cache, no-store, must-revalidate');
 header('X-Accel-Buffering: no');
 
 if (($_POST['action'] ?? '') === 'preflight') {
+    $requestedPlatform=strtolower((string)($_POST['selected_platform']??'dropall'));
+    if(!in_array($requestedPlatform,['dropall','wordpress','joomla','processwire'],true))respond('ERROR:0:Geçersiz platform seçimi.',400);
+    $_SESSION['selected_platform']=$requestedPlatform;
     $preflightCsrf = (string)($_POST['csrf'] ?? '');
     if (empty($_SESSION['install_csrf']) || !hash_equals($_SESSION['install_csrf'], $preflightCsrf)) respond('ERROR:0:Oturum doğrulanamadı.', 403);
-    $accessConfigExists = is_file(TARGET_DIR . DIRECTORY_SEPARATOR . '.rbarut33-access.php') || is_file(dirname(TARGET_DIR) . DIRECTORY_SEPARATOR . '.rbarut33-access.php');
-    $hasExistingDrupal = is_file(TARGET_DIR . DIRECTORY_SEPARATOR . 'composer.json') || is_file(TARGET_DIR . DIRECTORY_SEPARATOR . 'web' . DIRECTORY_SEPARATOR . 'index.php') || is_dir(TARGET_DIR . DIRECTORY_SEPARATOR . 'web' . DIRECTORY_SEPARATOR . 'core') || $accessConfigExists;
-    $_SESSION['repair_mode'] = $hasExistingDrupal;
-    $_SESSION['recovery_required'] = $hasExistingDrupal;
-    $_SESSION['recovery_file_ready'] = is_file(TARGET_DIR . DIRECTORY_SEPARATOR . 'rbarut33-recovery.php');
-    $preflight = runPreflight();
-    if ($preflight['ok']) $_SESSION['install_key'] = bin2hex(random_bytes(32));
+    $markers=[
+        'DropAll'=>is_file(TARGET_DIR.DIRECTORY_SEPARATOR.'composer.json')&&is_file(TARGET_DIR.DIRECTORY_SEPARATOR.'web'.DIRECTORY_SEPARATOR.'core'.DIRECTORY_SEPARATOR.'install.php'),
+        'WordPress'=>is_file(TARGET_DIR.DIRECTORY_SEPARATOR.'wp-includes'.DIRECTORY_SEPARATOR.'version.php')||is_file(TARGET_DIR.DIRECTORY_SEPARATOR.'wp-config.php'),
+        'Joomla'=>is_file(TARGET_DIR.DIRECTORY_SEPARATOR.'administrator'.DIRECTORY_SEPARATOR.'manifests'.DIRECTORY_SEPARATOR.'files'.DIRECTORY_SEPARATOR.'joomla.xml'),
+        'ProcessWire'=>is_file(TARGET_DIR.DIRECTORY_SEPARATOR.'wire'.DIRECTORY_SEPARATOR.'core'.DIRECTORY_SEPARATOR.'ProcessWire.php'),
+    ];
+    $installed=[];foreach($markers as $label=>$found)if($found)$installed[]=$label;
+    $preflight=runPreflight();
+    if($installed){$preflight['checks'][]=['Mevcut platform kontrolü',false,implode(', ',$installed).' dosyaları bulundu. Önce Kaldırmak işlemini kullanın.'];$preflight['ok']=false;}
+    else{$preflight['checks'][]=['Mevcut platform kontrolü',true,'Kurulu platform tespit edilmedi.'];}
+    $_SESSION['recovery_required']=false;
+    if($preflight['ok'])$_SESSION['install_key']=bin2hex(random_bytes(32));
     header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(['ok'=>$preflight['ok'],'checks'=>$preflight['checks'],'install_key'=>$_SESSION['install_key'] ?? '', 'recovery_required'=>$hasExistingDrupal], JSON_UNESCAPED_UNICODE);
+    echo json_encode(['ok'=>$preflight['ok'],'checks'=>$preflight['checks'],'install_key'=>$_SESSION['install_key']??'','recovery_required'=>false],JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -417,16 +443,19 @@ if (!$preflight['ok']) {
     foreach ($preflight['checks'] as $check) if (!$check[1]) $failed[] = $check[0] . ': ' . $check[2];
     respond('ERROR:0:Kurulum ön testleri başarısız: ' . implode(' | ', $failed), 500);
 }
-$repairMode = !empty($_SESSION['repair_mode']);
+$repairMode=false;
+$selectedPlatform=strtolower((string)($_SESSION['selected_platform']??$_POST['selected_platform']??'dropall'));
+if(!in_array($selectedPlatform,['dropall','wordpress','joomla','processwire'],true))respond('ERROR:0:Geçersiz platform seçimi.',400);
+$platform=$PLATFORMS[$selectedPlatform];
 unset($_SESSION['install_key']);
 unset($_SESSION['repair_mode']);
 unset($_SESSION['recovery_required']);
 unset($_SESSION['recovery_file_ready']);
 $removeInstaller = (($_POST['remove_installer'] ?? '') === 'yes');
-if (PHP_VERSION_ID < 80300) respond('ERROR:0:Drupal CMS 2.3.1 için PHP 8.3 veya üzeri gereklidir.', 500);
+if (PHP_VERSION_ID < 80300) respond('ERROR:0:Bu kurulum aracı için PHP 8.3 veya üzeri gereklidir.', 500);
 if (!extension_loaded('curl')) respond('ERROR:0:Sunucuda PHP cURL uzantısı etkin değil.', 500);
 if (!function_exists('json_decode')) respond('ERROR:0:Sunucuda JSON desteği etkin değil.', 500);
-if (!is_writable(TARGET_DIR)) respond('ERROR:0:Drupal proje dizinine yazma izni yok.', 500);
+if (!is_writable(TARGET_DIR)) respond('ERROR:0:Kurulum dizinine yazma izni yok.', 500);
 if ($repairMode) {
 progress('DOWNLOAD', 0, 'GitHub deposundaki güncel dosya listesi alınıyor');
 
@@ -576,12 +605,12 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
 
 
 } else {
-    $archive = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'rbarut33-drupal-' . bin2hex(random_bytes(8)) . '.zip';
+    $archive = rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . 'rbarut33-' . $selectedPlatform . '-' . bin2hex(random_bytes(8)) . '.zip';
     $out = @fopen($archive, 'wb');
     if (!$out) respond('ERROR:0:Geçici ZIP dosyası oluşturulamadı.', 500);
 
-    progress('DOWNLOAD', 0, 'Drupal CMS tam paketi hosting sunucusuna indiriliyor');
-    $ch = curl_init(ARCHIVE_URL);
+    progress('DOWNLOAD', 0, $platform['label'] . ' tam kurulum ZIP paketi indiriliyor');
+    $ch = curl_init($platform['archive']);
     curl_setopt_array($ch, [
         CURLOPT_FILE => $out,
         CURLOPT_FOLLOWLOCATION => true,
@@ -650,7 +679,8 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
         if ($relative === '') continue;
         $destination = TARGET_DIR . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
         $isDirectory = str_ends_with($name, '/');
-        if (!$isDirectory && $relative === 'index.php') continue;
+        if (!$isDirectory && $relative === 'index.php' && $selectedPlatform === 'dropall') continue;
+        if (!$isDirectory && $relative === 'index.php' && $selectedPlatform !== 'dropall') $destination = TARGET_DIR . DIRECTORY_SEPARATOR . '.rbarut33-new-index.php';
         if (is_link($destination)) {
             $zip->close();
             failInstall('Güvenlik nedeniyle sembolik bağlantı hedefi kullanılmadı: ' . $relative, $archive);
@@ -707,14 +737,13 @@ progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedF
 
 }
 
-$required = [
-    'composer.json',
-    'composer.lock',
-    'vendor/autoload.php',
-    'web/index.php',
-    'web/core/lib/Drupal.php',
-    'web/core/install.php',
+$requiredByPlatform=[
+'dropall'=>['composer.json','composer.lock','vendor/autoload.php','web/index.php','web/core/lib/Drupal.php','web/core/install.php'],
+'wordpress'=>['index.php','wp-load.php','wp-settings.php','wp-admin/index.php','wp-includes/version.php'],
+'joomla'=>['index.php','administrator/index.php','includes/defines.php','installation/index.php'],
+'processwire'=>['index.php','install.php','wire/core/ProcessWire.php','wire/config.php'],
 ];
+$required=$requiredByPlatform[$selectedPlatform];
 foreach ($required as $index => $file) {
     clearstatcache(true);
     $fullPath = TARGET_DIR . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $file);
@@ -726,19 +755,25 @@ foreach ($required as $index => $file) {
 
 progress('EXTRACT', 100, 'Dosya kontrolü tamamlandı. Yeni eklenen: ' . $addedFiles . ' — mevcut olduğu için korunan: ' . $skippedExisting);
 
-// Geçici erişim yapılandırması index.php ile aynı hedef dizine gizli dosya olarak yazılır.
-$accessHash = hash('sha256', $installKey);
-$accessConfig = TARGET_DIR . DIRECTORY_SEPARATOR . '.rbarut33-access.php';
-$safeKey = var_export($installKey, true);
-$configContent = "<?php\n// RBarut33 temporary setup key. Stored outside the web directory; deleted after Drupal setup completes.\nreturn ['hash' => '" . $accessHash . "', 'key' => " . $safeKey . "];\n";
-if (@file_put_contents($accessConfig, $configContent, LOCK_EX) === false) {
-    failInstall('Erişim anahtarı yapılandırması kaydedilemedi. Dizin yazma izinlerini kontrol edin.');
+if ($selectedPlatform === 'dropall') {
+    // DropAll paketinin kendi kurulum erişim koruması.
+    $accessHash=hash('sha256',$installKey);
+    $accessConfig=TARGET_DIR.DIRECTORY_SEPARATOR.'.rbarut33-access.php';
+    $safeKey=var_export($installKey,true);
+    $configContent="<?php\nreturn ['hash'=>'".$accessHash."','key'=>".$safeKey."];\n";
+    if(@file_put_contents($accessConfig,$configContent,LOCK_EX)===false)failInstall('DropAll erişim anahtarı yapılandırması kaydedilemedi.');
+    @chmod($accessConfig,0600);
+    $selfDeleted=$removeInstaller?@unlink(__FILE__):false;
+} else {
+    $stagedIndex=TARGET_DIR.DIRECTORY_SEPARATOR.'.rbarut33-new-index.php';
+    if(!is_file($stagedIndex))failInstall('Platformun ana index.php dosyası arşivden çıkarılamadı.');
+    if($removeInstaller){@unlink(__FILE__);$selfDeleted=true;}
+    else{
+        $backup=TARGET_DIR.DIRECTORY_SEPARATOR.'rbarut33-installer.php';
+        if(file_exists($backup)||!@rename(__FILE__,$backup))failInstall('Kurulum aracı yedek dosyaya taşınamadı.');
+        $selfDeleted=false;
+    }
+    if(!@rename($stagedIndex,TARGET_DIR.DIRECTORY_SEPARATOR.'index.php'))failInstall('Platformun ana index.php dosyası yerleştirilemedi.');
 }
-@chmod($accessConfig, 0600);
-clearstatcache(true, $accessConfig);
-if (!is_file($accessConfig) || !is_readable($accessConfig)) {
-    failInstall('Geçici erişim dosyası oluşturuldu ancak doğrulanamadı: ' . $accessConfig);
-}
-$selfDeleted = $removeInstaller ? @unlink(__FILE__) : false;
-progress('DONE', 100, 'Eksik dosyalar tamamlandı; mevcut dosyalara dokunulmadı. Yeni eklenen: ' . $addedFiles . ', korunan mevcut dosya: ' . $skippedExisting);
-respond('SUCCESS:100:Kurulum tamamlandı. Alan adının belge kökünü ' . TARGET_DIR . '/web klasörüne yönlendirin. Kurulum dosyasının otomatik silinmesi: ' . ($removeInstaller ? ($selfDeleted ? 'başarılı' : 'başarısız; index.php dosyasını elle silin.') : 'kullanıcı tercihine göre dosya bırakıldı'));
+progress('DONE',100,$platform['label'].' dosyaları yerleştirildi. Yeni eklenen: '.$addedFiles.', mevcut olduğu için korunan: '.$skippedExisting);
+respond('SUCCESS:100:'.$platform['label'].' kurulum dosyaları hazır. Kurulum aracı: '.($removeInstaller?($selfDeleted?'silindi':'silme işlemi tamamlanamadı'):'rbarut33-installer.php adıyla korundu'));
