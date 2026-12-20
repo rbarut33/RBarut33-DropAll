@@ -211,22 +211,22 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     echo '<section class="step active" data-step="0"><div class="mode-card"><h3>Ne yapmak istiyorsunuz?</h3><p>Devam etmek istediğiniz işlemi seçin.</p><div class="mode-choice"><button type="button" id="chooseInstall">Yüklemek</button><button type="button" id="chooseRemove" class="danger">Kaldırmak</button></div></div></section>';
     echo '<section class="step" data-step="1"><div class="step-count">KURULUM SEÇİMİ</div><h3>Hangi platformu yüklemek istiyorsunuz?</h3><p>Yalnızca bir platform seçilebilir. Varsayılan seçim DropAll olarak gelir.</p><div class="panel platform-list"><button type="button" class="platform-choice" data-platform="dropall">✓ DropAll</button><button type="button" class="platform-choice" data-platform="wordpress">○ WordPress</button><button type="button" class="platform-choice" data-platform="joomla">○ Joomla</button><button type="button" class="platform-choice" data-platform="processwire">○ ProcessWire</button></div><button type="button" id="runPreflight">Sunucu kontrollerini başlat</button><ul class="check-list" id="preflightChecks"><li>Kontrol başlatılmaya hazır.</li></ul><p id="preflightStatus" role="status"></p><button type="button" class="next" data-next="2" id="preflightNext" disabled>İleri</button></section>';
     echo '<div id="platformConfirm" class="modal-backdrop" hidden><div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="platformConfirmTitle"><b id="platformConfirmTitle">Kurulum seçimini değiştirmek istiyor musunuz?</b><p id="platformConfirmText"></p><div class="actions"><button type="button" class="secondary" id="cancelPlatformChange">Vazgeç</button><button type="button" id="confirmPlatformChange">Evet, değiştir</button></div></div></div>';
-    echo '<section class="step" data-step="2"><div class="step-count">AŞAMA 2 / 4</div><h3>Kurulum erişim anahtarı</h3><p>Kuruluma geçmeden önce anahtarı kopyalayıp doğrulama alanına yapıştırın.</p>';
+    echo '<section class="step" data-step="2"><div class="step-count">AŞAMA 2 / 4</div><p class="step-help">Seçilen platform: <strong id="selectedPlatformStep2">DropAll</strong></p><h3>Kurulum erişim anahtarı</h3><p>Kuruluma geçmeden önce anahtarı kopyalayıp doğrulama alanına yapıştırın.</p>';
     
     echo '<div class="panel" id="recoveryPanel" hidden><b>Mevcut site için sahiplik doğrulaması</b><p>Hosting dosya yöneticisinde proje ana dizinindeki <code>rbarut33-recovery.php</code> dosyasına tanımladığınız kurtarma kodunu girin.</p><label for="recovery_code">Site sahibinin kurtarma kodu</label><input id="recovery_code" name="recovery_code" type="password" autocomplete="off" placeholder="Kurtarma kodu"></div>';
     echo '<label for="generated_key">Yeni kurulum erişim anahtarı</label><div class="key-row"><input class="key-field" id="generated_key" type="text" value="" readonly><button type="button" id="copyKey" class="green">Kopyala</button></div>';
     echo '<label for="verify_key">Doğrulamak için buraya yapıştır</label><div class="key-row"><input id="verify_key" name="verify_key" type="text" autocomplete="off" spellcheck="false" placeholder="Kopyaladığınız anahtarı buraya yapıştırın"><button type="button" id="pasteKey" class="secondary">Yapıştır</button></div><p id="keyVerifyMessage" role="status" style="color:#a00000;font-weight:bold">Kurulum henüz doğrulanmadı. Önce anahtarı kopyalayıp doğrulama alanına yapıştırın.</p><small>Bu anahtar yalnızca kurulum oturumu için kullanılır.</small>';
     echo '<div class="panel"><b>Kurulum</b><p>Yalnızca boş yayın dizinine tam kurulum paketi aktarılır. Mevcut bir platformun üzerine yazılmaz.</p>';
-    echo '<label><input type="checkbox" name="remove_installer" value="yes" checked> Kurulum dosyasını sil</label></div>';
+    echo '<p><strong>Yükleyici korunur.</strong> Kurulum tamamlandığında da rbarut33ins.php aynı konumda kalır; kaldırma işlemi sırasında da silinmez.</p></div>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="1">Geri</button><button type="button" class="next" data-next="3">Kuruluma geç</button></div></section>';
-    echo '<section class="step" data-step="3"><div class="step-count">AŞAMA 3 / 4</div><h3>Dosyaların kontrolü ve aktarılması</h3>';
+    echo '<section class="step" data-step="3"><div class="step-count">AŞAMA 3 / 4</div><p class="step-help">Kurulacak platform: <strong id="selectedPlatformStep3">DropAll</strong></p><h3>Dosyaların kontrolü ve aktarılması</h3>';
     echo '<p>Seçilen platformun tam ZIP paketi indirilir, güvenli biçimde açılır ve temel kurulum dosyaları doğrulanır. Bu aşamada sayfayı kapatmayın.</p>';
     echo '<div class="progress-summary" id="progressSummary"><strong id="currentProgress">Henüz başlamadı · %0</strong><span id="currentDetail">Kurulum başlatıldığında işlem durumu burada sabit olarak gösterilir.</span></div>';
     echo '<div class="stage"><span>1. Paket veya eksik dosyaları indirme</span><span class="stage-percent" id="downloadPct">%0</span></div><div class="track"><div class="fill" id="downloadBar"></div></div><div class="stage"><span>2. Dosyaları hedef dizine yerleştirme</span><span class="stage-percent" id="extractPct">%0</span></div><div class="track"><div class="fill" id="extractBar"></div></div><div class="stage"><span>3. Temel dosyaları doğrulama</span><span class="stage-percent" id="verifyPct">%0</span></div><div class="track"><div class="fill" id="verifyBar"></div></div>';
     echo '<div class="actions"><button type="button" class="secondary back" data-back="2" id="backToOptions">Geri</button><button id="start" type="submit">Kurulumu başlat</button></div><div class="log-head"><b>İşlem kayıtları</b><button type="button" id="copyLogs" class="secondary">Hata kayıtlarını kopyala</button></div><pre id="log">Kurulum başlatılmaya hazır.</pre></section>';
     echo '<section class="step" data-step="5"><input type="hidden" name="confirm_remove" value="yes"><div class="step-count">KALDIRMA İŞLEMİ</div><div class="mode-card"><h3>Kaldırmayı başlatmak istiyor musunuz?</h3><p>Bu işlem, bu kurulum aracının bulunduğu yayın dizinindeki dosya ve klasörleri kaldırır. İşlem geri alınamaz.</p></div><div class="progress-summary" id="removeProgress" hidden><strong id="removeProgressTitle">Temizleniyor... %0</strong><span id="removeProgressDetail">Silme işlemi bekleniyor.</span><div class="track"><div class="fill" id="removeProgressBar"></div></div></div><div class="actions"><button type="button" class="secondary" id="backFromRemove">Geri</button><button type="button" class="danger" id="confirmRemove">Kaldırmayı başlat</button></div><pre id="removeLog" hidden></pre></section>';
     echo '<section class="step" data-step="6"><div class="success-mark">✓</div><h3 style="color:#006400">Tebrikler!</h3><p>Kaldırma işlemi tamamlandı.</p><div class="panel"><b>Önemli bilgi</b><p>Kaldırma işlemi bu araç üzerinden gerçekleştirildi.</p></div></section>';
-    echo '<section class="step" data-step="4"><div class="step-count">AŞAMA 4 / 4</div><h3 style="color:#006400">Kurulum tamamlandı</h3><p>Seçilen platformun tam kurulum paketi yayın dizinine aktarıldı. Kurulumu tamamlamak için platformun kendi kurulum sihirbazını açın.</p><button type="button" id="goSite">Kurulum sihirbazını aç</button><p class="step-help">Kurulum sihirbazı açılmazsa işlem kayıtlarını kontrol edin.</p></section>';
+    echo '<section class="step" data-step="4"><div class="step-count">AŞAMA 4 / 4</div><h3 style="color:#006400">Tebrikler, <span id="installedPlatformName">DropAll</span> kuruldu!</h3><p><strong id="installedPlatformSummary">DropAll</strong> platformunun tam kurulum paketi yayın dizinine aktarıldı. Kurulumu tamamlamak için platformun kendi kurulum sihirbazını açın.</p><p class="step-help">Yükleyici dosyası rbarut33ins.php korundu.</p><button type="button" id="goSite">Kurulum sihirbazını aç</button><p class="step-help">Kurulum sihirbazı açılmazsa işlem kayıtlarını kontrol edin.</p></section>';
     echo '</form>';
     echo '<script>
     const form=document.getElementById("installer"),log=document.getElementById("log"),btn=document.getElementById("start");
@@ -238,7 +238,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     const platformField=document.getElementById("selected_platform"),platformModal=document.getElementById("platformConfirm");
     let selectedPlatform=platformField.value,pendingPlatform="";
     const platformNames={dropall:"DropAll",wordpress:"WordPress",joomla:"Joomla",processwire:"ProcessWire"};
-    function paintPlatform(){document.querySelectorAll(".platform-choice").forEach(b=>{const on=b.dataset.platform===selectedPlatform;b.classList.toggle("selected",on);b.textContent=(on?"✓ ":"○ ")+platformNames[b.dataset.platform];});}
+    function paintPlatform(){document.querySelectorAll(".platform-choice").forEach(b=>{const on=b.dataset.platform===selectedPlatform;b.classList.toggle("selected",on);b.textContent=(on?"✓ ":"○ ")+platformNames[b.dataset.platform];});["selectedPlatformStep2","selectedPlatformStep3","installedPlatformName","installedPlatformSummary"].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=platformNames[selectedPlatform];});}
     document.querySelectorAll(".platform-choice").forEach(b=>b.addEventListener("click",()=>{const next=b.dataset.platform;if(next===selectedPlatform)return;pendingPlatform=next;document.getElementById("platformConfirmText").textContent=platformNames[next]+" seçeneğine geçilecek. Önceki seçim değiştirilecek.";platformModal.hidden=false;}));
     document.getElementById("cancelPlatformChange").addEventListener("click",()=>{pendingPlatform="";platformModal.hidden=true;paintPlatform();});
     document.getElementById("confirmPlatformChange").addEventListener("click",()=>{if(pendingPlatform){selectedPlatform=pendingPlatform;platformField.value=selectedPlatform;paintPlatform();}pendingPlatform="";platformModal.hidden=true;document.getElementById("preflightChecks").innerHTML="<li>Yeni seçim için kontrol başlatılmaya hazır.</li>";document.getElementById("preflightStatus").textContent="";document.getElementById("preflightNext").disabled=true;});
@@ -451,7 +451,7 @@ unset($_SESSION['install_key']);
 unset($_SESSION['repair_mode']);
 unset($_SESSION['recovery_required']);
 unset($_SESSION['recovery_file_ready']);
-$removeInstaller = (($_POST['remove_installer'] ?? '') === 'yes');
+
 if (PHP_VERSION_ID < 80300) respond('ERROR:0:Bu kurulum aracı için PHP 8.3 veya üzeri gereklidir.', 500);
 if (!extension_loaded('curl')) respond('ERROR:0:Sunucuda PHP cURL uzantısı etkin değil.', 500);
 if (!function_exists('json_decode')) respond('ERROR:0:Sunucuda JSON desteği etkin değil.', 500);
@@ -780,17 +780,12 @@ if ($selectedPlatform === 'dropall') {
     $configContent="<?php\nreturn ['hash'=>'".$accessHash."','key'=>".$safeKey."];\n";
     if(@file_put_contents($accessConfig,$configContent,LOCK_EX)===false)failInstall('DropAll erişim anahtarı yapılandırması kaydedilemedi.');
     @chmod($accessConfig,0600);
-    $selfDeleted=$removeInstaller?@unlink(__FILE__):false;
+    
 } else {
     $stagedIndex=TARGET_DIR.DIRECTORY_SEPARATOR.'.rbarut33-new-index.php';
     if(!is_file($stagedIndex))failInstall('Platformun ana index.php dosyası arşivden çıkarılamadı.');
-    if($removeInstaller){@unlink(__FILE__);$selfDeleted=true;}
-    else{
-        $backup=TARGET_DIR.DIRECTORY_SEPARATOR.'rbarut33ins-installer.php';
-        if(file_exists($backup)||!@rename(__FILE__,$backup))failInstall('Kurulum aracı yedek dosyaya taşınamadı.');
-        $selfDeleted=false;
-    }
+    // Yükleyici hiçbir platform kurulumunda silinmez veya taşınmaz.
     if(!@rename($stagedIndex,TARGET_DIR.DIRECTORY_SEPARATOR.'index.php'))failInstall('Platformun ana index.php dosyası yerleştirilemedi.');
 }
 progress('DONE',100,$platform['label'].' dosyaları yerleştirildi. Yeni eklenen: '.$addedFiles.', mevcut olduğu için korunan: '.$skippedExisting);
-respond('SUCCESS:100:'.$platform['label'].' kurulum dosyaları hazır. Kurulum aracı: '.($removeInstaller?($selfDeleted?'silindi':'silme işlemi tamamlanamadı'):'rbarut33ins-installer.php adıyla korundu'));
+respond('SUCCESS:100:'.$platform['label'].' kuruldu. Kurulum aracı rbarut33ins.php aynı konumda korundu.');
