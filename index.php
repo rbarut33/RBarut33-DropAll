@@ -279,7 +279,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         }
         if(pending){addLine(pending);if(pending.startsWith("SUCCESS:")){success=true;updateProgress("DONE",100,"Bütün kurulum adımları tamamlandı.");}if(pending.startsWith("ERROR:")){success=false;if(progressTitle)progressTitle.textContent="Kurulum durdu · Hata";if(progressDetail)progressDetail.textContent=pending;}}
         if(!r.ok||!success){addLine("Kurulum tamamlanamadı. Hata satırını inceleyin. Kayıtları kopyalayıp destek talebinize ekleyebilirsiniz.");if(progressTitle)progressTitle.textContent="Kurulum tamamlanamadı";if(progressDetail)progressDetail.textContent="Ayrıntılar aşağıdaki kaydırılabilir işlem kayıtlarında. Kopyalama düğmesini kullanabilirsiniz.";btn.disabled=false;document.getElementById("backToOptions").disabled=false;}
-        else{showStep(4);setTimeout(goToSite,1200);}
+        else{showStep(4);}
       }catch(err){addLine("HATA: "+err.message);if(progressTitle)progressTitle.textContent="Bağlantı veya aktarım hatası";if(progressDetail)progressDetail.textContent=err.message+" — Hata kayıtlarını kopyalayabilirsiniz.";btn.disabled=false;document.getElementById("backToOptions").disabled=false;}
     });
     </script></html>';    exit;
