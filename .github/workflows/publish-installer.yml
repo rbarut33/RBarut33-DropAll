@@ -6,7 +6,7 @@ on:
       - main
     paths:
       - .github/workflows/publish-installer.yml
-      - .github/installer/rbarut33ins.php
+      - .github/installer/rbarut33ak.php
 
 permissions:
   contents: write
@@ -21,10 +21,11 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'
-      - name: Validate installer PHP syntax
-        run: php -l .github/installer/rbarut33ins.php
-      - name: Publish updated installer as rbarut33ins.php
+      - name: Validate RBarut33AK PHP syntax
+        run: php -l .github/installer/rbarut33ak.php
+      - name: Publish updated RBarut33AK as rbarut33ak.php
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload v1 .github/installer/rbarut33ins.php#rbarut33ins.php --clobber
+          gh release delete-asset v1 rbarut33ins.php --yes || true
+          gh release upload v1 .github/installer/rbarut33ak.php#rbarut33ak.php --clobber
