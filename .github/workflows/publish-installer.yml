@@ -28,4 +28,3 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release upload v1 .github/installer/index.php#index.php --clobber
-          gh release delete-asset v1 install.php --yes
