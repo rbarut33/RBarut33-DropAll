@@ -27,4 +27,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release upload v1 .github/installer/rbarut33ins.php#index.php --clobber
+          gh release upload v1 .github/installer/rbarut33ins.php#rbarut33ins.php --clobber
