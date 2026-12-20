@@ -157,7 +157,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     $sessionId = htmlspecialchars(session_id(), ENT_QUOTES, 'UTF-8');
     $generatedKey = htmlspecialchars((string)($_SESSION['install_key'] ?? ''), ENT_QUOTES, 'UTF-8');
     header('Content-Type: text/html; charset=utf-8');
-    echo '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RBarut33Ins</title>';
+    echo '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RBarut33 Installer</title><link rel="icon" type="image/png" href="https://raw.githubusercontent.com/rbarut33/RBarut33-tema/main/assets/img/logo.png"><link rel="apple-touch-icon" href="https://raw.githubusercontent.com/rbarut33/RBarut33-tema/main/assets/img/logo.png">';
     echo '<style>
     *,*::before,*::after{box-sizing:border-box}
     html{min-height:100%;background:#FAF3E0}
@@ -165,7 +165,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     h1,h2,h3{color:#800020;line-height:1.25;margin:0 0 12px}
     p{margin:9px 0 14px}
     form{width:100%;margin:0}
-    .step{display:none}
+    .brand-header{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 18px;padding:4px 0 14px;border-bottom:1px solid #e8c98a}\n    .brand-header img{display:block;width:58px;height:58px;object-fit:contain}\n    .brand-header span{font-family:Arial,sans-serif;font-size:25px;font-weight:800;letter-spacing:.2px;color:#800020}\n    .step{display:none}
     .step.active{display:block}
     .step-count{font-size:13px;color:#665b50;margin-bottom:10px}
     .panel{padding:15px;border:1px solid #e8c98a;border-radius:10px;background:#fffaf0;margin:12px 0}
@@ -223,7 +223,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     @keyframes appear{from{opacity:.65;transform:translateY(4px)}to{opacity:1;transform:none}}
     @media(max-width:520px){body{width:100%;margin:0;padding:16px 12px}.panel,.mode-card{padding:12px}.actions{gap:8px}.actions button,.mode-choice button{padding:10px 7px;font-size:14px}}
     </style></head><body>';
-    echo '<h2>RBarut33Ins</h2><p class="step-help">Web Platformu ve Site Kurulum Aracı</p>';
+    echo '<header class="brand-header"><img src="https://raw.githubusercontent.com/rbarut33/RBarut33-tema/main/assets/img/logo.png" alt="RB"><span>Installer</span></header>';
 
     echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '"><input type="hidden" name="rbarut33_sid" value="' . $sessionId . '"><input type="hidden" id="selected_platform" name="selected_platform" value="' . htmlspecialchars($defaultPlatform, ENT_QUOTES, 'UTF-8') . '"><input type="hidden" id="initialInstalledPlatforms" value="' . $initialInstalledJson . '">';
     echo '<section class="step active" data-step="0"><div class="mode-card"><h3>Ne yapmak istiyorsunuz?</h3><p>Devam etmek istediğiniz işlemi seçin.</p><div class="mode-choice"><button type="button" id="chooseInstall">Yüklemek</button><button type="button" id="chooseRemove" class="danger">Kaldırmak</button></div></div></section>';
