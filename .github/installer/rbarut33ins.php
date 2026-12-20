@@ -15,6 +15,16 @@ $PLATFORMS = [
 'processwire'=>['label'=>'ProcessWire','archive'=>'https://github.com/processwire/processwire/archive/refs/heads/master.zip','home'=>'install.php'],
 ];
 function platformConfig(): array { global $PLATFORMS; $key=(string)($_SESSION['selected_platform']??'dropall'); return $PLATFORMS[$key]??$PLATFORMS['dropall']; }
+function detectInstalledPlatforms(): array {
+    $root = rtrim(TARGET_DIR, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR;
+    $markers = [
+        'DropAll' => is_file($root . 'composer.json') && is_file($root . 'web' . DIRECTORY_SEPARATOR . 'core' . DIRECTORY_SEPARATOR . 'install.php'),
+        'WordPress' => is_file($root . 'wp-includes' . DIRECTORY_SEPARATOR . 'version.php') || is_file($root . 'wp-config.php'),
+        'Joomla' => is_file($root . 'administrator' . DIRECTORY_SEPARATOR . 'manifests' . DIRECTORY_SEPARATOR . 'files' . DIRECTORY_SEPARATOR . 'joomla.xml') || is_file($root . 'installation' . DIRECTORY_SEPARATOR . 'index.php') && is_file($root . 'libraries' . DIRECTORY_SEPARATOR . 'src' . DIRECTORY_SEPARATOR . 'Version.php'),
+        'ProcessWire' => is_file($root . 'wire' . DIRECTORY_SEPARATOR . 'core' . DIRECTORY_SEPARATOR . 'ProcessWire.php'),
+    ];
+    return array_keys(array_filter($markers));
+}
 $installerDirectory = __DIR__;
 $targetDirectory = (basename($installerDirectory) === 'web' && is_file($installerDirectory . DIRECTORY_SEPARATOR . 'index.php'))
     ? dirname($installerDirectory)
@@ -140,6 +150,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     if(!in_array($defaultPlatform,['dropall','wordpress','joomla','processwire'],true))$defaultPlatform='dropall';
     $_SESSION['selected_platform']=$defaultPlatform;
     $preflight = ['ok' => false, 'checks' => []];
+    $initialInstalled = detectInstalledPlatforms();
+    $initialInstalledJson = htmlspecialchars(json_encode($initialInstalled, JSON_UNESCAPED_UNICODE) ?: '[]', ENT_QUOTES, 'UTF-8');
     $_SESSION['install_csrf'] = bin2hex(random_bytes(24));
     $csrf = htmlspecialchars($_SESSION['install_csrf'], ENT_QUOTES, 'UTF-8');
     $sessionId = htmlspecialchars(session_id(), ENT_QUOTES, 'UTF-8');
@@ -207,9 +219,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     </style></head><body>';
     echo '<h2>RBarut33Ins</h2><p class="step-help">Web Platformu ve Site Kurulum Aracı</p>';
 
-    echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '"><input type="hidden" name="rbarut33_sid" value="' . $sessionId . '"><input type="hidden" id="selected_platform" name="selected_platform" value="' . htmlspecialchars($defaultPlatform, ENT_QUOTES, 'UTF-8') . '">';
+    echo '<form id="installer" autocomplete="off"><input type="hidden" name="csrf" value="' . $csrf . '"><input type="hidden" name="rbarut33_sid" value="' . $sessionId . '"><input type="hidden" id="selected_platform" name="selected_platform" value="' . htmlspecialchars($defaultPlatform, ENT_QUOTES, 'UTF-8') . '"><input type="hidden" id="initialInstalledPlatforms" value="' . $initialInstalledJson . '">';
     echo '<section class="step active" data-step="0"><div class="mode-card"><h3>Ne yapmak istiyorsunuz?</h3><p>Devam etmek istediğiniz işlemi seçin.</p><div class="mode-choice"><button type="button" id="chooseInstall">Yüklemek</button><button type="button" id="chooseRemove" class="danger">Kaldırmak</button></div></div></section>';
-    echo '<section class="step" data-step="1"><div class="step-count">KURULUM SEÇİMİ</div><h3>Hangi platformu yüklemek istiyorsunuz?</h3><p>Yalnızca bir platform seçilebilir. Varsayılan seçim DropAll olarak gelir.</p><div class="panel platform-list"><button type="button" class="platform-choice" data-platform="dropall">✓ DropAll</button><button type="button" class="platform-choice" data-platform="wordpress">○ WordPress</button><button type="button" class="platform-choice" data-platform="joomla">○ Joomla</button><button type="button" class="platform-choice" data-platform="processwire">○ ProcessWire</button></div><button type="button" id="runPreflight">Sunucu kontrollerini başlat</button><ul class="check-list" id="preflightChecks"><li>Kontrol başlatılmaya hazır.</li></ul><p id="preflightStatus" role="status"></p><button type="button" class="next" data-next="2" id="preflightNext" disabled>İleri</button></section>';
+    echo '<section class="step" data-step="1"><div class="step-count">KURULUM SEÇİMİ</div><h3>Hangi platformu yüklemek istiyorsunuz?</h3><p>Yayın dizininde kurulu platform yoksa yalnızca bir platform seçebilirsiniz.</p><div class="panel" id="installedPlatformNotice" hidden></div><div class="panel platform-list" id="platformList"><button type="button" class="platform-choice" data-platform="dropall">✓ DropAll</button><button type="button" class="platform-choice" data-platform="wordpress">○ WordPress</button><button type="button" class="platform-choice" data-platform="joomla">○ Joomla</button><button type="button" class="platform-choice" data-platform="processwire">○ ProcessWire</button></div><button type="button" id="removeInstalledPlatform" class="danger" hidden>Kurulu platformu kaldır</button><button type="button" id="runPreflight">Sunucu kontrollerini yeniden yap</button><ul class="check-list" id="preflightChecks"><li>Sunucu kontrolü başlatılıyor...</li></ul><p id="preflightStatus" role="status"></p><button type="button" class="next" data-next="2" id="preflightNext" disabled>İleri</button></section>';
     echo '<div id="platformConfirm" class="modal-backdrop" hidden><div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="platformConfirmTitle"><b id="platformConfirmTitle">Kurulum seçimini değiştirmek istiyor musunuz?</b><p id="platformConfirmText"></p><div class="actions"><button type="button" class="secondary" id="cancelPlatformChange">Vazgeç</button><button type="button" id="confirmPlatformChange">Evet, değiştir</button></div></div></div>';
     echo '<section class="step" data-step="2"><div class="step-count">AŞAMA 2 / 4</div><p class="step-help">Seçilen platform: <strong id="selectedPlatformStep2">DropAll</strong></p><h3>Kurulum erişim anahtarı</h3><p>Kuruluma geçmeden önce anahtarı kopyalayıp doğrulama alanına yapıştırın.</p>';
     
@@ -238,12 +250,16 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     const platformField=document.getElementById("selected_platform"),platformModal=document.getElementById("platformConfirm");
     let selectedPlatform=platformField.value,pendingPlatform="";
     const platformNames={dropall:"DropAll",wordpress:"WordPress",joomla:"Joomla",processwire:"ProcessWire"};
+    const initialInstalled=JSON.parse(document.getElementById("initialInstalledPlatforms").value||"[]");
+    function applyInstalledState(names){const list=document.getElementById("platformList"),notice=document.getElementById("installedPlatformNotice"),remove=document.getElementById("removeInstalledPlatform"),next=document.getElementById("preflightNext");if(names&&names.length){list.hidden=true;notice.hidden=false;notice.textContent="Kurulu platform tespit edildi: "+names.join(", ")+". Yeni bir platform kurmadan önce mevcut kurulumu kaldırmalısınız.";remove.hidden=false;next.disabled=true;document.querySelectorAll(".platform-choice").forEach(b=>b.disabled=true);}else{list.hidden=false;notice.hidden=true;remove.hidden=true;document.querySelectorAll(".platform-choice").forEach(b=>b.disabled=false);}}
+    applyInstalledState(initialInstalled);
     function paintPlatform(){document.querySelectorAll(".platform-choice").forEach(b=>{const on=b.dataset.platform===selectedPlatform;b.classList.toggle("selected",on);b.textContent=(on?"✓ ":"○ ")+platformNames[b.dataset.platform];});["selectedPlatformStep2","selectedPlatformStep3","installedPlatformName","installedPlatformSummary"].forEach(id=>{const el=document.getElementById(id);if(el)el.textContent=platformNames[selectedPlatform];});}
     document.querySelectorAll(".platform-choice").forEach(b=>b.addEventListener("click",()=>{const next=b.dataset.platform;if(next===selectedPlatform)return;pendingPlatform=next;document.getElementById("platformConfirmText").textContent=platformNames[next]+" seçeneğine geçilecek. Önceki seçim değiştirilecek.";platformModal.hidden=false;}));
     document.getElementById("cancelPlatformChange").addEventListener("click",()=>{pendingPlatform="";platformModal.hidden=true;paintPlatform();});
     document.getElementById("confirmPlatformChange").addEventListener("click",()=>{if(pendingPlatform){selectedPlatform=pendingPlatform;platformField.value=selectedPlatform;paintPlatform();}pendingPlatform="";platformModal.hidden=true;document.getElementById("preflightChecks").innerHTML="<li>Yeni seçim için kontrol başlatılmaya hazır.</li>";document.getElementById("preflightStatus").textContent="";document.getElementById("preflightNext").disabled=true;});
     paintPlatform();
     document.getElementById("chooseInstall").addEventListener("click",()=>showStep(1));
+    document.getElementById("removeInstalledPlatform").addEventListener("click",()=>showStep(5));
     document.getElementById("runPreflight").addEventListener("click",async()=>{
       const button=document.getElementById("runPreflight");button.disabled=true;button.textContent="Kontrol ediliyor...";
       try{
@@ -252,7 +268,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         const result=await response.json();
         const list=document.getElementById("preflightChecks");list.innerHTML="";
         (result.checks||[]).forEach(check=>{const li=document.createElement("li");li.style.color=check[1]?"#006400":"#a00000";li.textContent=(check[1]?"✓ ":"✗ ")+check[0]+": "+check[2];list.appendChild(li);});
-        document.getElementById("preflightStatus").textContent=result.ok?"Bütün ön kontroller başarılı.": "Bazı kontroller tamamlanamadı. Eksik koşulları giderip yeniden deneyin.";
+        applyInstalledState(result.installed_platforms||[]);
+        document.getElementById("preflightStatus").textContent=result.installed_platforms&&result.installed_platforms.length?"Kurulu platform bulundu. Önce kaldırma işlemini kullanın.":(result.ok?"Bütün ön kontroller başarılı.":"Bazı kontroller tamamlanamadı. Eksik koşulları giderip yeniden deneyin.");
         document.getElementById("preflightStatus").style.color=result.ok?"#006400":"#a00000";
         document.getElementById("preflightNext").disabled=!result.ok;
         if(result.install_key)keyField.value=result.install_key;
@@ -262,6 +279,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       finally{button.disabled=false;button.textContent="Sunucu kontrollerini başlat";}
     });
     document.getElementById("chooseRemove").addEventListener("click",()=>showStep(5));
+    if(initialInstalled.length){document.getElementById("preflightStatus").textContent="Kurulu platform otomatik tespit edildi. Önce kaldırma işlemini kullanın.";document.getElementById("preflightChecks").innerHTML="<li>Kurulu platform: "+initialInstalled.join(", ")+"</li>";}
+    else{document.getElementById("runPreflight").click();}
     document.getElementById("backFromRemove").addEventListener("click",()=>showStep(0));
     document.getElementById("confirmRemove").addEventListener("click",async()=>{
       const button=document.getElementById("confirmRemove"),box=document.getElementById("removeProgress"),title=document.getElementById("removeProgressTitle"),detail=document.getElementById("removeProgressDetail"),bar=document.getElementById("removeProgressBar"),logBox=document.getElementById("removeLog");
@@ -341,20 +360,14 @@ if (($_POST['action'] ?? '') === 'preflight') {
     $_SESSION['selected_platform']=$requestedPlatform;
     $preflightCsrf = (string)($_POST['csrf'] ?? '');
     if (empty($_SESSION['install_csrf']) || !hash_equals($_SESSION['install_csrf'], $preflightCsrf)) respond('ERROR:0:Oturum doğrulanamadı.', 403);
-    $markers=[
-        'DropAll'=>is_file(TARGET_DIR.DIRECTORY_SEPARATOR.'composer.json')&&is_file(TARGET_DIR.DIRECTORY_SEPARATOR.'web'.DIRECTORY_SEPARATOR.'core'.DIRECTORY_SEPARATOR.'install.php'),
-        'WordPress'=>is_file(TARGET_DIR.DIRECTORY_SEPARATOR.'wp-includes'.DIRECTORY_SEPARATOR.'version.php')||is_file(TARGET_DIR.DIRECTORY_SEPARATOR.'wp-config.php'),
-        'Joomla'=>is_file(TARGET_DIR.DIRECTORY_SEPARATOR.'administrator'.DIRECTORY_SEPARATOR.'manifests'.DIRECTORY_SEPARATOR.'files'.DIRECTORY_SEPARATOR.'joomla.xml'),
-        'ProcessWire'=>is_file(TARGET_DIR.DIRECTORY_SEPARATOR.'wire'.DIRECTORY_SEPARATOR.'core'.DIRECTORY_SEPARATOR.'ProcessWire.php'),
-    ];
-    $installed=[];foreach($markers as $label=>$found)if($found)$installed[]=$label;
+    $installed=detectInstalledPlatforms();
     $preflight=runPreflight();
     if($installed){$preflight['checks'][]=['Mevcut platform kontrolü',false,implode(', ',$installed).' dosyaları bulundu. Önce Kaldırmak işlemini kullanın.'];$preflight['ok']=false;}
     else{$preflight['checks'][]=['Mevcut platform kontrolü',true,'Kurulu platform tespit edilmedi.'];}
     $_SESSION['recovery_required']=false;
     if($preflight['ok'])$_SESSION['install_key']=bin2hex(random_bytes(32));
     header('Content-Type: application/json; charset=utf-8');
-    echo json_encode(['ok'=>$preflight['ok'],'checks'=>$preflight['checks'],'install_key'=>$_SESSION['install_key']??'','recovery_required'=>false],JSON_UNESCAPED_UNICODE);
+    echo json_encode(['ok'=>$preflight['ok'],'checks'=>$preflight['checks'],'installed_platforms'=>$installed,'install_key'=>$_SESSION['install_key']??'','recovery_required'=>false],JSON_UNESCAPED_UNICODE);
     exit;
 }
 
@@ -437,6 +450,8 @@ $verifiedKey = trim((string)($_POST['verify_key'] ?? ''));
 if ($verifiedKey === '' || !hash_equals($installKey, $verifiedKey)) {
     respond('ERROR:0:Kurulum başlatılmadı. Erişim kodunu kopyalayıp doğrulama alanına yapıştırarak kopyaladığınızı doğrulayın.', 403);
 }
+$alreadyInstalled = detectInstalledPlatforms();
+if ($alreadyInstalled) respond('ERROR:0:Kurulu platform bulundu: ' . implode(', ', $alreadyInstalled) . '. Yeni kurulum engellendi. Önce Kaldırmak işlemini kullanın.', 409);
 $preflight = runPreflight();
 if (!$preflight['ok']) {
     $failed = [];
