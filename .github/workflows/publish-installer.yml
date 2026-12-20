@@ -6,7 +6,6 @@ on:
       - main
     paths:
       - .github/workflows/publish-installer.yml
-      - install.php
 
 permissions:
   contents: write
@@ -22,16 +21,8 @@ jobs:
         with:
           php-version: '8.3'
       - name: Validate installer PHP syntax
-        run: php -l install.php
-      - name: Publish installer assets
+        run: php -l index.php
+      - name: Publish installer asset
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          if gh release view v1 >/dev/null 2>&1; then
-            gh release delete-asset v1 install.zip --yes || true
-            gh release upload v1 install.php --clobber
-          else
-            gh release create v1 install.php \
-              --title "Kurulum Aracı v1" \
-              --notes "RBarut33-DropAll bağımsız PHP kurulum aracı."
-          fi
+        run: gh release upload v1 index.php#install.php --clobber
