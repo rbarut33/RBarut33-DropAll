@@ -285,8 +285,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
       finally{button.disabled=false;button.textContent="Sunucu kontrollerini başlat";}
     });
     document.getElementById("chooseRemove").addEventListener("click",()=>showStep(5));
-    if(initialInstalled.length){document.getElementById("preflightStatus").textContent="Kurulu platform otomatik tespit edildi.";document.getElementById("preflightChecks").innerHTML="<li>Kurulu platform: "+initialInstalled.join(", ")+"</li>";}
-    else{document.getElementById("runPreflight").click();}
+    if(initialInstalled.length){document.getElementById("preflightStatus").textContent="Kurulu platform otomatik tespit edildi.";document.getElementById("preflightChecks").innerHTML="<li>Kurulu platform: "+initialInstalled.join(", ")+"</li>";showStep(1);}
+    else{showStep(1);document.getElementById("runPreflight").click();}
     document.getElementById("backFromRemove").addEventListener("click",()=>showStep(0));
     document.getElementById("confirmRemove").addEventListener("click",async()=>{
       const button=document.getElementById("confirmRemove"),box=document.getElementById("removeProgress"),title=document.getElementById("removeProgressTitle"),detail=document.getElementById("removeProgressDetail"),bar=document.getElementById("removeProgressBar"),logBox=document.getElementById("removeLog");
