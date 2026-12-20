@@ -128,6 +128,16 @@ function runPreflight(): array {
     return ['ok' => $ok, 'checks' => $checks];
 }
 
+function removeTreeChecked(string $path): bool {
+    if (is_link($path) || is_file($path)) return @unlink($path);
+    if (!is_dir($path)) return true;
+    foreach (scandir($path) ?: [] as $item) {
+        if ($item === '.' || $item === '..') continue;
+        if (!removeTreeChecked($path . DIRECTORY_SEPARATOR . $item)) return false;
+    }
+    return @rmdir($path);
+}
+
 function removeExcept(string $path, array $keepPaths, string $root): bool {
     $normalized = rtrim(str_replace('\\\\', '/', $path), '/');
     $rootNormalized = rtrim(str_replace('\\\\', '/', $root), '/');
@@ -176,16 +186,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
         $_SESSION['remove_csrf'] = bin2hex(random_bytes(24));
         $removeCsrf = htmlspecialchars($_SESSION['remove_csrf'], ENT_QUOTES, 'UTF-8');
         $sid = htmlspecialchars(session_id(), ENT_QUOTES, 'UTF-8');
-        $keepOptions = [
-            'web/sites/default/settings.php' => 'Veritabanı bağlantı bilgileri (settings.php)',
-            'admin_sessions' => 'Yönetici hesabı ve oturum bilgileri (veritabanı kayıtları)'
-        ];
         header('Content-Type: text/html; charset=utf-8');
-        echo '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dosyaları kaldır</title><style>*{box-sizing:border-box}body{font-family:Georgia,"Times New Roman",serif;background:#FAF3E0;color:#29231f;max-width:900px;margin:32px auto;padding:30px 34px;border:1px solid #ead9b8;border-radius:16px;box-shadow:0 10px 32px rgba(70,45,25,.08)}h2{color:#800020}.panel{background:#fffdf8;border:1px solid #ead9b8;border-radius:12px;padding:18px 20px;margin:16px 0}label{display:block;margin:12px 0;line-height:1.5}input[type=checkbox]{width:19px;height:19px;vertical-align:middle;margin-right:8px;accent-color:#006400}button{width:auto;min-width:120px;padding:10px 18px;border:0;border-radius:8px;background:#800020;color:white;font:bold 15px Georgia;margin:0}.secondary{background:#6c6259}.remove-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}small{color:#665b50}@media(max-width:700px){body{max-width:none;min-height:100vh;margin:0;padding:22px 16px;border:0;border-radius:0;box-shadow:none}.panel{padding:14px}.remove-actions{justify-content:space-between}.remove-actions button{min-width:0;padding:10px 16px;font-size:14px}}@media(max-width:420px){body{padding:18px 13px}.remove-actions{gap:8px}.remove-actions button{padding:9px 12px}}</style></head><body><h2>Kaldırma seçenekleri</h2><p>İşaretli öğeler korunur. İşaretini kaldırdığınız öğeler ve diğer site dosyaları kaldırılır.</p><form method="post"><input type="hidden" name="rbarut33_sid" value="' . $sid . '"><input type="hidden" name="csrf" value="' . $removeCsrf . '"><input type="hidden" name="action" value="remove"><div class="panel">';
-        foreach ($keepOptions as $path => $label) {
-            echo '<label><input type="checkbox" name="keep[]" value="' . htmlspecialchars($path, ENT_QUOTES, 'UTF-8') . '" checked> ' . htmlspecialchars($label, ENT_QUOTES, 'UTF-8') . '</label>';
-        }
-        echo '</div><div class="panel"><label><input type="checkbox" name="confirm_remove" value="yes" required> Diğer site dosyalarının kaldırılacağını anladım.</label><small>Veritabanı bu araç tarafından silinmez. Yönetici hesabı ve oturum kayıtları veritabanında kalır. settings.php dosyası yalnızca ilk seçeneği işaretli bırakırsanız korunur. Temalar, modüller, görseller ve diğer site dosyaları kaldırılır.</small></div><div class="remove-actions"><button type="button" class="secondary" onclick="location.href=location.pathname+\'?sid=' . $sid . '\'">Geri</button><button type="submit">Kaldırmayı başlat</button></div></form></body></html>';
+        echo '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kaldırma onayı</title><style>*{box-sizing:border-box}body{font-family:Georgia,"Times New Roman",serif;background:#FAF3E0;color:#29231f;max-width:760px;margin:32px auto;padding:28px 30px;border:1px solid #ead9b8;border-radius:14px;box-shadow:0 10px 32px rgba(70,45,25,.08)}h2{color:#800020;margin:0 0 14px}.warning{background:#fffdf8;border:1px solid #e8c98a;border-left:4px solid #800020;border-radius:9px;padding:15px 17px;margin:18px 0;line-height:1.55}.actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}button{width:auto;min-width:116px;padding:10px 16px;border:0;border-radius:8px;background:#800020;color:white;font:bold 15px Georgia;cursor:pointer}.back{background:#6c6259}form{margin:0}@media(max-width:700px){body{max-width:none;min-height:100vh;margin:0;padding:22px 16px;border:0;border-radius:0;box-shadow:none}.actions{justify-content:space-between}}@media(max-width:420px){body{padding:18px 13px}.actions{gap:8px}button{min-width:0;padding:9px 13px;font-size:14px}}</style></head><body><h2>Siteyi kaldırmak istiyor musunuz?</h2><p>Bu işlem başlatıldığında site dosyaları ve klasörleri kalıcı olarak kaldırılır. İşlem tamamlandıktan sonra kurulum aracı da silinir.</p><div class="warning"><strong>Önemli uyarı:</strong> Kaldırma işlemi geri alınamaz. Yanlışlıkla işlem yapmamak için devam etmeden önce kararınızı kontrol edin.</div><form method="post"><input type="hidden" name="rbarut33_sid" value="' . $sid . '"><input type="hidden" name="csrf" value="' . $removeCsrf . '"><input type="hidden" name="action" value="remove"><div class="actions"><button type="button" class="back" onclick="location.href=location.pathname+\'?sid=' . $sid . '\'">Geri</button><button type="submit">Kaldırmayı başlat</button></div></form></body></html>';
         exit;
     }
     if ($mode !== 'upload') {
@@ -362,16 +364,16 @@ if ($action === 'remove') {
     if (empty($_SESSION['remove_csrf']) || !hash_equals($_SESSION['remove_csrf'], $csrf)) respond('ERROR:0:Kaldırma oturumu doğrulanamadı. Sayfayı yenileyin.', 403);
     unset($_SESSION['remove_csrf']);
     if (($_POST['confirm_remove'] ?? '') !== 'yes') respond('ERROR:0:Kaldırma onayı verilmedi.', 400);
-    $allowed = ['web/sites/default/settings.php'];
-    $keep = array_values(array_intersect($allowed, array_map('strval', (array)($_POST['keep'] ?? []))));
     $ok = true;
     foreach (scandir(TARGET_DIR) ?: [] as $item) {
         if ($item === '.' || $item === '..' || $item === basename(__FILE__)) continue;
-        if (!removeExcept(TARGET_DIR . DIRECTORY_SEPARATOR . $item, $keep, TARGET_DIR)) { $ok = false; break; }
+        if (!removeTreeChecked(TARGET_DIR . DIRECTORY_SEPARATOR . $item)) { $ok = false; break; }
     }
     if (!$ok) respond('ERROR:0:Bazı dosyalar kaldırılamadı. Dosya izinlerini kontrol edin.', 500);
     $selfDeleted = @unlink(__FILE__);
-    respond('SUCCESS:100:Kaldırma tamamlandı. Korunan öğe sayısı: ' . count($keep) . '. Kurulum aracı: ' . ($selfDeleted ? 'silindi' : 'silinemedi; elle kaldırın.'));
+    header('Content-Type: text/html; charset=utf-8');
+    echo '<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kaldırma tamamlandı</title><style>*{box-sizing:border-box}body{font-family:Georgia,"Times New Roman",serif;background:#FAF3E0;color:#29231f;max-width:700px;margin:32px auto;padding:28px 30px;border:1px solid #ead9b8;border-radius:14px;text-align:center}h2{color:#006400;margin:0 0 14px}.info{margin-top:18px;padding:13px 15px;background:#fffdf8;border:1px solid #ead9b8;border-radius:9px;line-height:1.5}small{color:#665b50}@media(max-width:700px){body{max-width:none;min-height:100vh;margin:0;padding:28px 18px;border:0;border-radius:0}}</style></head><body><h2>Tebrikler!</h2><p>Kaldırma işlemi tamamlandı.</p><div class="info"><strong>Önemli bilgi:</strong> Kaldırma işlemi bu araç üzerinden gerçekleştirildi. Kurulum aracının kendisi ' . ($selfDeleted ? 'de silindi.' : 'otomatik silinemedi; elle kaldırılması gerekiyor.') . '</div></body></html>';
+    exit;
 }
 $csrf = (string)($_POST['csrf'] ?? '');
 if (empty($_SESSION['install_csrf']) || !hash_equals($_SESSION['install_csrf'], $csrf)) {
