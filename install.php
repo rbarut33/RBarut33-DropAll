@@ -206,7 +206,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     foreach ($preflight['checks'] as $check) {
         echo '<li style="color:' . ($check[1] ? '#006400' : '#a00000') . '">' . ($check[1] ? '✓ ' : '✗ ') . htmlspecialchars($check[0] . ': ' . $check[2], ENT_QUOTES, 'UTF-8') . '</li>';
     }
-    echo '</ul>';<p class="help-box">Yardım: <a href="https://rbarut33.wordpress.com/2026/12/19/drupal-cms-2-3-1-tek-arsiv-kok-dizin-kurulum/#sunucu-on-kontrolleri" target="_blank" rel="noopener">Sunucu gereksinimleri ve ön kontrol sorunlarının açıklaması</a>.</p>
+    echo '</ul><p class="help-box">Yardım: <a href="https://rbarut33.wordpress.com/2026/12/19/drupal-cms-2-3-1-tek-arsiv-kok-dizin-kurulum/#sunucu-on-kontrolleri" target="_blank" rel="noopener">Sunucu gereksinimleri ve ön kontrol sorunlarının açıklaması</a>.</p>';
     if (!$preflight['ok']) {
         echo '<p style="color:#a00000;font-weight:bold">Ön kontroller tamamlanamadı. Eksik koşulları düzelttikten sonra sayfayı yenileyin.</p>';
     } else {
