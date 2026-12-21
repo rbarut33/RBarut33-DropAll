@@ -527,8 +527,13 @@ function readOwnerRecoveryCode(): string {
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     unset($_SESSION['repair_mode'], $_SESSION['recovery_required'], $_SESSION['recovery_file_ready'], $_SESSION['install_key']);
-    $defaultPlatform='drupal';
-    $_SESSION['selected_platform']=$defaultPlatform;
+    if (!isset($_SESSION['platform_default_initialized'])) {
+        $defaultPlatform = 'drupal';
+        $_SESSION['platform_default_initialized'] = true;
+    } else {
+        $defaultPlatform = '';
+    }
+    $_SESSION['selected_platform'] = $defaultPlatform;
     $preflight = ['ok' => false, 'checks' => []];
     $initialInstalled = detectInstalledPlatforms();
     $initialInstalledJson = htmlspecialchars(json_encode($initialInstalled, JSON_UNESCAPED_UNICODE) ?: '[]', ENT_QUOTES, 'UTF-8');
