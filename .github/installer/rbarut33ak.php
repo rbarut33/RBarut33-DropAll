@@ -525,6 +525,52 @@ function readOwnerRecoveryCode(): string {
 }
 
 
+
+/**
+ * Drupal doğrulama anahtarı kalıcı olarak kurulum dizininde saklanır.
+ * Bu dosya silinirse sonraki ön kontrolde yeni bir anahtar oluşturulur.
+ */
+function loadOrCreateDrupalAccessKey(): string {
+    $path = TARGET_DIR . DIRECTORY_SEPARATOR . '.rbarut33-access.php';
+    $lockPath = $path . '.lock';
+    if (is_link($path)) {
+        throw new RuntimeException('Drupal doğrulama dosyası sembolik bağlantı olamaz.');
+    }
+    $lock = @fopen($lockPath, 'c');
+    if (!$lock || !@flock($lock, LOCK_EX)) {
+        if (is_resource($lock)) fclose($lock);
+        throw new RuntimeException('Drupal doğrulama dosyası için kilit alınamadı.');
+    }
+    try {
+        if (is_file($path)) {
+            $saved = @include $path;
+            if (is_array($saved)) {
+                $savedKey = (string)($saved['key'] ?? '');
+                $savedHash = (string)($saved['hash'] ?? '');
+                if (preg_match('/^[a-f0-9]{64}$/', $savedKey)
+                    && preg_match('/^[a-f0-9]{64}$/', $savedHash)
+                    && hash_equals(hash('sha256', $savedKey), $savedHash)) {
+                    return $savedKey;
+                }
+            }
+        }
+        $key = bin2hex(random_bytes(32));
+        $data = ['hash' => hash('sha256', $key), 'key' => $key];
+        $temporary = $path . '.tmp-' . bin2hex(random_bytes(8));
+        $contents = "<?php\nreturn " . var_export($data, true) . ";\n";
+        if (@file_put_contents($temporary, $contents, LOCK_EX) === false
+            || !@rename($temporary, $path)) {
+            if (is_file($temporary)) @unlink($temporary);
+            throw new RuntimeException('Drupal doğrulama dosyası oluşturulamadı. Kurulum dizininin yazma iznini kontrol edin.');
+        }
+        @chmod($path, 0600);
+        return $key;
+    } finally {
+        @flock($lock, LOCK_UN);
+        fclose($lock);
+    }
+}
+
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     unset($_SESSION['repair_mode'], $_SESSION['recovery_required'], $_SESSION['recovery_file_ready'], $_SESSION['install_key']);
     // Drupal yalnızca bu kurulum aracının sunucuda ilk açılışında varsayılan seçilir.
@@ -1869,7 +1915,17 @@ if (($_POST['action'] ?? '') === 'preflight') {
     if($installed){$preflight['checks'][]=['Mevcut platform kontrolü',false,implode(', ',$installed).' dosyaları bulundu. Önce Kaldırmak işlemini kullanın.'];$preflight['ok']=false;}
     else{$preflight['checks'][]=['Mevcut platform kontrolü',true,'Kurulu platform tespit edilmedi.'];}
     $_SESSION['recovery_required']=false;
-    if($preflight['ok']&&$requestedPlatform==='drupal')$_SESSION['install_key']=bin2hex(random_bytes(32));else unset($_SESSION['install_key']);
+    if ($preflight['ok'] && $requestedPlatform === 'drupal') {
+        try {
+            $_SESSION['install_key'] = loadOrCreateDrupalAccessKey();
+        } catch (Throwable $error) {
+            $preflight['ok'] = false;
+            $preflight['checks'][] = ['Drupal doğrulama dosyası', false, $error->getMessage()];
+            unset($_SESSION['install_key']);
+        }
+    } else {
+        unset($_SESSION['install_key']);
+    }
     header('Content-Type: application/json; charset=utf-8');
     echo json_encode(['ok'=>$preflight['ok'],'checks'=>$preflight['checks'],'installed_platforms'=>$installed,'partial_installations'=>$partial,'install_key'=>$requestedPlatform==='drupal'?($_SESSION['install_key']??''):'','recovery_required'=>false],JSON_UNESCAPED_UNICODE);
     exit;
