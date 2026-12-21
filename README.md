@@ -1,4 +1,4 @@
-# RBarut33-DropAll
+# RBarut33-DrupAll
 
 Bu depo, **Drupal CMS 2.3.1** kurulumunu kullanıcının kendi sunucusunda başlatmak için hazırlanmıştır.
 
