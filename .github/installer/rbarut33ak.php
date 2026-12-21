@@ -10,7 +10,7 @@ declare(strict_types=1);
  */
 
 $PLATFORMS = [
-'drupal'=>['label'=>'Drupal','archive'=>'https://github.com/rbarut33/RBarut33-DropAll/archive/refs/heads/package.zip','home'=>'/'],
+'drupal'=>['label'=>'Drupal','archive'=>'https://github.com/rbarut33/RBarut33-DrupAll/archive/refs/heads/package.zip','home'=>'/'],
 'grav'=>['label'=>'Grav','archive'=>'https://getgrav.org/download/core/grav-admin/latest','archive_fallbacks'=>['https://site.getgrav.org/download/core/grav-admin/latest'],'home'=>'/'],
 'joomla'=>['label'=>'Joomla','archive'=>'https://downloads.joomla.org/cms/joomla6/6-2-2/Joomla_6-2-2-Stable-Full_Package.zip?format=zip','home'=>'/'],
 'moodle'=>['label'=>'Moodle','archive'=>'https://download.moodle.org/download.php/stable503/moodle-latest-503.zip','archive_fallbacks'=>['https://download.moodle.org/download.php/direct/stable503/moodle-latest-503.zip'],'home'=>'/'],
@@ -24,7 +24,7 @@ function platformConfig(): array { global $PLATFORMS; $key=(string)($_SESSION['s
 
 function githubSourceConfig(string $platform): ?array {
     $sources = [
-        'drupal' => ['repository' => 'rbarut33/RBarut33-DropAll', 'branch' => 'package', 'required' => ['composer.json', 'web/core/install.php', 'web/core/lib/Drupal.php']],
+        'drupal' => ['repository' => 'rbarut33/RBarut33-DrupAll', 'branch' => 'package', 'required' => ['composer.json', 'web/core/install.php', 'web/core/lib/Drupal.php']],
         'opencart' => ['repository' => 'opencart/opencart', 'branch' => 'master', 'prefix' => 'upload/', 'required' => ['upload/system/framework.php', 'upload/install/index.php', 'upload/index.php']],
         'processwire' => ['repository' => 'processwire/processwire', 'branch' => 'master', 'required' => ['wire/core/ProcessWire.php', 'install.php', 'index.php']],
     ];
