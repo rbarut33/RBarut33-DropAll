@@ -527,9 +527,13 @@ function readOwnerRecoveryCode(): string {
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     unset($_SESSION['repair_mode'], $_SESSION['recovery_required'], $_SESSION['recovery_file_ready'], $_SESSION['install_key']);
-    if (!isset($_SESSION['platform_default_initialized'])) {
+    // Drupal yalnızca bu kurulum aracının sunucuda ilk açılışında varsayılan seçilir.
+    // İşaret dosyası PHP oturumundan bağımsızdır; sonraki oturumlarda da otomatik seçim yapılmaz.
+    $firstOpenMarker = TARGET_DIR . DIRECTORY_SEPARATOR . '.rbarut33ak-first-open';
+    $markerHandle = @fopen($firstOpenMarker, 'x');
+    if ($markerHandle !== false) {
+        fclose($markerHandle);
         $defaultPlatform = 'drupal';
-        $_SESSION['platform_default_initialized'] = true;
     } else {
         $defaultPlatform = '';
     }
