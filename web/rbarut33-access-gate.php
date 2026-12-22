@@ -14,14 +14,26 @@ if (!is_file($access_key_file)) {
 }
 
 $access_key_data = require $access_key_file;
-$access_key_hash = is_array($access_key_data) ? ($access_key_data['hash'] ?? '') : $access_key_data;
-if (!is_string($access_key_hash) || !preg_match('/^[a-f0-9]{64}$/', $access_key_hash)) {
+$stored_access_key = is_array($access_key_data) ? ($access_key_data['key'] ?? '') : '';
+$access_key_hash = is_array($access_key_data)
+  ? ($access_key_data['hash'] ?? $access_key_data['key_hash'] ?? '')
+  : $access_key_data;
+
+$has_sha256_hash = is_string($access_key_hash) && preg_match('/^[a-f0-9]{64}$/i', $access_key_hash);
+$has_password_hash = is_string($access_key_hash) && $access_key_hash !== '';
+$has_plain_key = is_string($stored_access_key) && $stored_access_key !== '';
+
+if (!$has_sha256_hash && !$has_password_hash && !$has_plain_key) {
   http_response_code(503);
   header('Content-Type: text/plain; charset=utf-8');
   exit('Kurulum erişim doğrulaması hazırlanamadı.');
 }
 
-$expected_access_cookie = hash_hmac('sha256', 'RBarut33-index-access', $access_key_hash);
+// Aynı anahtar dosyasının farklı sürümlerdeki kayıt biçimlerini destekle.
+$cookie_secret = $has_sha256_hash
+  ? strtolower($access_key_hash)
+  : hash('sha256', $has_plain_key ? $stored_access_key : $access_key_hash);
+$expected_access_cookie = hash_hmac('sha256', 'RBarut33-index-access', $cookie_secret);
 $provided_access_cookie = (string) ($_COOKIE['rbarut33_access'] ?? '');
 
 if (!hash_equals($expected_access_cookie, $provided_access_cookie)) {
@@ -43,7 +55,11 @@ if (!hash_equals($expected_access_cookie, $provided_access_cookie)) {
     if ($csrf_cookie === '' || !hash_equals($csrf_cookie, $submitted_csrf)) {
       $error = 'Oturum doğrulaması başarısız. Sayfayı yenileyip tekrar deneyin.';
     }
-    elseif (hash_equals($access_key_hash, hash('sha256', $submitted_key))) {
+    elseif (
+      ($has_sha256_hash && hash_equals(strtolower($access_key_hash), hash('sha256', $submitted_key))) ||
+      ($has_password_hash && password_verify($submitted_key, $access_key_hash)) ||
+      ($has_plain_key && hash_equals($stored_access_key, $submitted_key))
+    ) {
       setcookie('rbarut33_access', $expected_access_cookie, [
         'expires' => time() + (30 * 24 * 60 * 60),
         'path' => '/',
