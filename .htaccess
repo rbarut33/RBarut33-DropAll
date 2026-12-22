@@ -1,6 +1,11 @@
 # Route the domain root into Drupal's web document root.
 <IfModule mod_rewrite.c>
   RewriteEngine On
+
+  # Keep the RBarut33AK management page reachable without the Drupal setup key.
+  # All other requests continue into /web and remain subject to the setup gate.
+  RewriteRule ^rbarut33ak\.php$ - [END,NC]
+
   RewriteCond %{REQUEST_URI} !^/web(?:/|$) [NC]
   RewriteRule ^(.*)$ web/$1 [L]
 </IfModule>
