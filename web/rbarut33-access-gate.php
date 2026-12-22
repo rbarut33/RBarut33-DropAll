@@ -37,7 +37,7 @@ if (!hash_equals($expected_access_cookie, $provided_access_cookie)) {
 
   $error = '';
   if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $submitted_key = (string) ($_POST['access_key'] ?? '');
+    $submitted_key = trim((string) ($_POST['access_key'] ?? ''));
     $submitted_csrf = (string) ($_POST['access_csrf'] ?? '');
     $csrf_cookie = (string) ($_COOKIE['rbarut33_access_csrf'] ?? '');
     if ($csrf_cookie === '' || !hash_equals($csrf_cookie, $submitted_csrf)) {
