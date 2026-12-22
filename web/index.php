@@ -10,6 +10,8 @@
 
 use Drupal\Core\DrupalKernel;
 
+// RBarut33: Temporary gate remains active only during Drupal setup.
+require_once __DIR__ . '/rbarut33-access-gate.php';
 require_once 'autoload_runtime.php';
 
 return static function () {
